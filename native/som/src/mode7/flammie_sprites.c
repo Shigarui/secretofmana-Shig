@@ -17,9 +17,9 @@ void FlightFlammieSpritesBegin(void)
  * @routine C6:4604 FlightFlammieAddSprite
  * @routine C6:462B FlightFlammieBuildSprites
  */
-void FlightFlammieAddSprite(u8 x, u8 y, u8 tile, bool large)
+void FlightFlammieAddSprite(int x, int y, u8 tile, bool large)
 {
-    sprites[added++] = (Sprite){ .x = x, .y = y, .look = tile, .large = large };
+    sprites[added++] = (Sprite){ .x = (s16)x, .y = (s16)y, .look = tile, .large = large };
 }
 
 /*

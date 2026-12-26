@@ -19,14 +19,13 @@ typedef struct Place {
     int x, y, wide, high;       /* the whole painting, at its last place */
 } Place;
 
-/* The shape of the painting, and the widest one it is cut to; in a window wider still there is black beside it. */
-enum { SHAPE_WIDE = 16, SHAPE_HIGH = 9 };
-static const float WIDEST = 2.35f;
+enum { SHAPE_WIDE = 16, SHAPE_HIGH = 9 };       /* of the painting */
 
 static Place place_now(void)
 {
-    /* what a narrow window has in its middle, for the tree and the heroes to be in it; and how much of what a wide one lacks is above */
-    const float MIDDLE = 0.47f, ABOVE = 0.6f;
+    /* what a narrow window has in its middle, for the tree and the heroes to be in it; and how much of what a wide one lacks is below, and
+       at most how much of the painting, for the heroes to keep their feet */
+    const float MIDDLE = 0.47f, BELOW = 0.4f, BELOW_MOST = 0.0975f;
     enum { DOT_WIDE = 7, DOT_HIGH = 6 };
     const int columns = SCREEN_ACROSS + 2 * view.x, rows = SCREEN_DOWN + 2 * view.y;
     const float shape = view.shape != 0 ? view.shape : (float)(columns * DOT_WIDE) / (float)(rows * DOT_HIGH);
@@ -45,14 +44,13 @@ static Place place_now(void)
     else
         p.height = high;
 
-    wide = fmaxf(fminf((float)p.width, WIDEST * (float)p.height), (float)p.height * SHAPE_WIDE / SHAPE_HIGH);
+    wide = fmaxf((float)p.width, (float)p.height * SHAPE_WIDE / SHAPE_HIGH);
     p.wide = (int)ceilf(wide);
     p.high = (int)ceilf(wide * SHAPE_HIGH / SHAPE_WIDE);
-    if (p.wide <= p.width)
-        p.x = (p.width - p.wide) / 2;
-    else
-        p.x = (int)fmaxf(fminf(roundf((float)p.width / 2 - MIDDLE * wide), 0), (float)(p.width - p.wide));
-    p.y = (int)roundf((float)(p.height - p.high) * ABOVE);
+    p.x = (int)fmaxf(fminf(roundf((float)p.width / 2 - MIDDLE * wide), 0), (float)(p.width - p.wide));
+
+    const int lacks = p.high - p.height;
+    p.y = (int)roundf(fminf((float)lacks * BELOW, (float)p.high * BELOW_MOST)) - lacks;
     return p;
 }
 

@@ -136,6 +136,8 @@ void FlightShowFrame(void)
     FlightShadowShow();
 
     picture.main = SHOW_1 | SHOW_2 | SHOW_SPRITES;
+    picture.over.x = g.world_x;
+    picture.over.y = g.world_y;
     picture.ground.centre_x = (s16)(g.world_x % GROUND_DOTS);
     picture.ground.centre_y = (s16)(g.world_y % GROUND_DOTS);
     if (g.flight_from_above)

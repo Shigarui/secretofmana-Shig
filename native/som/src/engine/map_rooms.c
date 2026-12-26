@@ -13,7 +13,8 @@
 #include <string.h>
 
 #include "engine/map_beyond.h"
-#include "engine/map_night.h"
+#include "engine/map_far.h"
+#include "engine/map_mends.h"
 #include "engine/map_parts.h"
 #include "engine/map_return.h"
 #include "engine/objects.h"
@@ -1222,21 +1223,46 @@ static void find_beyond(int layers)
     }
 }
 
-/* Where a cut goes through the original's own picture, a tile of the same map that closes it. The view of the original's size keeps the cut. */
+/* A place in a block that comes again and again, for one that keeps step with it. */
+static int in_step(int at, int first, int size) { return size == 0 ? at : first + ((at - first) % size + size) % size; }
+
+/* The field at a place shows one of those in the block that it would be mended with. */
+static bool is_alike(const MapMend *mend, const FieldSeen *field)
+{
+    const int look = look_at(field->shown[home].column, field->shown[home].row);
+
+    for (int i = 0; i < mend->columns * mend->rows; i++) {
+        const FieldSeen *in_block = &map.fields[AROUND + mend->row + i / mend->columns][AROUND + mend->column + i % mend->columns];
+
+        if (look_at(in_block->shown[home].column, in_block->shown[home].row) == look)
+            return true;
+    }
+    return false;
+}
+
+/* What is shown otherwise than it was found (map_mends.h). It is covered, so that it holds on the original's screen too; a view of the
+   original's size keeps to the map. */
 static void mend_fields(void)
 {
-    static const struct { u16 map; u8 layer; MapField at, like; } mends[] = {
-        { 128, SECOND_LAYER, { 44, 46 }, { 48, 50 } },      /* the high grass under the trees gets an edge */
-        { 128, SECOND_LAYER, { 44, 47 }, { 47, 50 } },
-    };
+    int count;
+    const MapMend *mends = MapMendsOf(g.map_number, &count);
 
-    for (size_t i = 0; i < sizeof mends / sizeof *mends; i++) {
-        FieldSeen *field = &map.fields[AROUND + mends[i].at.row][AROUND + mends[i].at.column];
+    for (const MapMend *mend = mends; mend < mends + count; mend++) {
+        for (int i = 0; i < mend->across * mend->down; i++) {
+            int column = mend->left + i % mend->across, row = mend->top + i / mend->across;
+            FieldSeen *field = &map.fields[AROUND + row][AROUND + column];
 
-        if (g.map_number != mends[i].map)
-            continue;
-        field->shown[mends[i].layer] = mends[i].like;
-        field->is_covered = true;
+            if (!is_around(column, row) || (mend->what == MEND_ALIKE && !is_alike(mend, field)))
+                continue;
+
+            const FieldSeen from = map.fields[AROUND + in_step(row, mend->row, mend->rows)][AROUND + in_step(column, mend->column, mend->columns)];
+            for (int layer = 0; layer < LAYERS; layer++) {
+                if (mend->what != (layer == FIRST_LAYER ? MEND_SECOND_LAYER : MEND_FIRST_LAYER))
+                    field->shown[layer] = from.shown[layer];
+            }
+            field->is_itself = false;
+            field->is_covered = true;
+        }
     }
 }
 
@@ -1245,11 +1271,11 @@ static bool find_night(void)
 {
     MapField night;
 
-    if (!MapNightField(0, 0, &night))
+    if (!MapFarIsNight())
         return false;
     for (int row = 0; row < map.height + 2 * AROUND; row++) {
         for (int column = 0; column < map.width + 2 * AROUND; column++) {
-            MapNightField(column - AROUND, row - AROUND, &night);
+            MapFarField(column - AROUND, row - AROUND, 0, 0, &night);
             map.fields[row][column] = another(night.column, night.row);
             map.fields[row][column].is_itself = night.column == column - AROUND && night.row == row - AROUND;
         }
@@ -1286,6 +1312,18 @@ static bool stands_still(int layer)
         const LayerMotion *motion = &g.layer_motion[layer][direction];
 
         if (motion->own != MOTION_NONE || motion->follows != FOLLOWS_ALIKE)
+            return false;
+    }
+    return true;
+}
+
+/* The two layers go the same way after the heroes, and neither by itself. In a scene whose picture is held they need not follow them at all. */
+static bool go_together(void)
+{
+    for (int direction = 0; direction < DIRECTIONS; direction++) {
+        const LayerMotion *first = &g.layer_motion[FIRST_LAYER][direction], *second = &g.layer_motion[SECOND_LAYER][direction];
+
+        if (first->own != MOTION_NONE || second->own != MOTION_NONE || first->follows != second->follows)
             return false;
     }
     return true;
@@ -1377,7 +1415,7 @@ static void find_layers(void)
     const Actor *hero = g.led_hero != NULL ? g.led_hero : &g.actors[BOY];
     bool has_second = g.layer_2_scrolls != 0 && g.layer_2_tiles_x != 0 && g.layer_2_tiles_y != 0;
     bool same_size = g.layer_1_tiles_x == g.layer_2_tiles_x && g.layer_1_tiles_y == g.layer_2_tiles_y;
-    bool both = has_second && stands_still(FIRST_LAYER) && stands_still(SECOND_LAYER) && scrolled_alike();
+    bool both = has_second && go_together() && scrolled_alike();
 
     if (start_count == 0) {
         bool on_second = has_second && (hero->plane & PLANE_SECOND) && stands_still(SECOND_LAYER) && !(both && same_size);

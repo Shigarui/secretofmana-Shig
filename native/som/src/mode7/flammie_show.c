@@ -34,7 +34,7 @@ static void set_middle(s16 place)
 /* The turned layer with nothing round it, its picture out of sight below. */
 static void set_up_screen(void)
 {
-    video_screen(SCREEN_GLOBE);
+    video_screen(SCREEN_SHOW);
     video_plain();
     video_sums(0);
     video_line_colours_clear();

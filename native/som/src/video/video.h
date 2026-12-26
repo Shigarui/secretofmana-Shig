@@ -23,12 +23,13 @@ typedef enum Screen {
     SCREEN_FLIGHT,              /* the turned ground below, the sky's two layers above */
     SCREEN_WORLD,               /* the flat map: a layer of 256 colours */
     SCREEN_GLOBE,               /* the globe: the turned layer alone */
+    SCREEN_SHOW,                /* the show of the creature's coming: the same, and it fills a larger view */
     SCREEN_TITLE,               /* the opening's: title/ sets the parts by itself */
     SCREENS
 } Screen;
 /* Changes to a screen: its sets of tiles, its maps, its kind of layers (picture.mode, text_in_front) and the sizes of its
    sprites. All scrolls become 0, and what goes line by line is cleared; the rest of `picture`, the tiles, the maps and the
-   colours stay as they are. For the turned map picture.ground_ends is 196 again. The globe, and the creature's show before the opening, are both SCREEN_GLOBE. */
+   colours stay as they are. For the turned map picture.ground_ends is 196 again. */
 void video_screen(Screen s);
 
 bool video_shows_map(void);     /* it is SCREEN_MAP */
@@ -50,8 +51,8 @@ typedef enum TileMap {
    Tiles: TILES_MAP 896, TILES_TEXT 512, TILES_SPRITES 512, and as many each for the sprites of the menus
    (TILES_MENU_SPRITES) and of the spell effects (TILES_EFFECT), TILES_MENU 1024, TILES_MENU_BACK 32, TILES_FLIGHT 128,
    TILES_WORLD 1024, the grounds 256, those of the title 512 each. TILES_STATUS is for video_status alone.
-   Maps, in tiles: 64 by 32 for MAP_LAYER_1, MAP_LAYER_2 and MAP_TITLE_3; 128 by 64 for MAP_FLIGHT_1 and MAP_FLIGHT_2; 128 by 128 for the
-   two grounds; 104 by 92 for MAP_WIDE_1 and MAP_WIDE_2; 32 by 32 for the others. MAP_LOGO takes the place of MAP_TEXT while
+   Maps, in tiles: 64 by 32 for MAP_LAYER_1 and MAP_LAYER_2; 128 by 32 for MAP_TITLE_3; 128 by 64 for MAP_FLIGHT_1 and MAP_FLIGHT_2; 128 by 128 for the
+   two grounds; 104 by 92 for MAP_WIDE_1 and MAP_WIDE_2; 96 by 40 for MAP_WORLD; 32 by 32 for the others. MAP_LOGO takes the place of MAP_TEXT while
    video_logo(true) holds.
    Nothing is read back: who needs a tile, a map or a colour again keeps it. */
 void video_logo(bool shown);
@@ -146,6 +147,7 @@ typedef struct Picture {
     u16 fixed_colour;
     struct { s16 a, b, c, d, centre_x, centre_y, x, y; u8 outside; bool flip_x, flip_y; } ground;
                                 /* outside its map the ground 0 begins again, 1 is not there, 2 is all of its tile 0 */
+    struct { u16 x, y; } over;  /* the flight's place in the world, in dots: a larger view shows more of the ground round it */
     u8 shadow_tiles;            /* 0 on every screen but a map's */
     u8 ground_ends;             /* SCREEN_TURNED_MAP: the first line below the ground */
     struct { bool on; s16 from_x, from_y, at_x, at_y; } wide[2];
@@ -153,6 +155,7 @@ typedef struct Picture {
                                    layer's own map; where the layer's scroll is `from`, the dot `at` of it is at the screen's corner */
     struct { s32 open, up; } painting;  /* the title's (video/painting.h), in 256ths of a dot: how high the band is that shows it, 0 for not at
                                    all; and how far it stands above its last place */
+    bool sky_wide;              /* the title's last sky: its layer 3 and its sprites have more on both sides, for a larger view */
     bool second_alone;          /* the second layer of a map holds one picture, which in a larger view does not come round */
 } Picture;
 extern Picture picture;

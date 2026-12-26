@@ -3,9 +3,10 @@
 
 #include "video/video.h"
 
-enum { STAR_KIND = 0x0B, STARS = 16, SKY_TOP = 56, FULL_BRIGHT = 15, IN_FRONT = 0x2000 };
+enum { STAR_KIND = 0x0B, STARS = 16, STARS_BESIDE = 13, SKY_TOP = 56, FULL_BRIGHT = 15, IN_FRONT = 0x2000 };
 
 static KEEP_HERE TitleSprite *stars[STARS];
+static KEEP_HERE TitleSprite *stars_beside[STARS_BESIDE];       /* right of the original's screen, in a larger view */
 static KEEP_HERE TitleSprite *hidden;     /* the star that is not seen in this frame, or NULL */
 
 /*
@@ -40,6 +41,27 @@ static void TitleSkyStars(void)
         star->palette = 0;
         TitleSpriteDraw(star);
         stars[i] = star;
+    }
+}
+
+/* As many to a stretch of the sky as chance strews over the original's screen; at its left the tree hides all. They draw no numbers, so that
+   chance chooses the rest as in the original. */
+static void strew_beside(void)
+{
+    static const struct { s16 x; u8 y, tile; } places[STARS_BESIDE] = {
+        { 263, 121, 31 }, { 281, 74, 29 }, { 296, 143, 28 }, { 309, 98, 30 }, { 334, 65, 31 }, { 347, 127, 29 }, { 368, 89, 28 },
+        { 389, 152, 30 }, { 402, 71, 29 }, { 421, 112, 31 }, { 440, 138, 28 }, { 457, 83, 30 }, { 473, 124, 29 }
+    };
+
+    for (int i = 0; i < STARS_BESIDE; i++) {
+        TitleSprite *star = TitleSpriteTake(STAR_KIND);
+
+        star->x = places[i].x;
+        star->y = places[i].y;
+        star->tile = places[i].tile;
+        star->palette = 0;
+        TitleSpriteDraw(star);
+        stars_beside[i] = star;
     }
 }
 
@@ -83,7 +105,7 @@ static void TitleSkyBackdrop(void)
 /*
  * @routine E0:95E8 TitleSkyBlink
  * WHAT IT DOES: One frame of the sky: the star that was hidden the last time comes back, and one in sixteen times another
- * is hidden for a frame. Now and then a star falls.
+ * is hidden for a frame. Now and then a star falls. The other numbers, for which nothing happens in the original, hide those beside its screen.
  */
 static void TitleSkyBlink(TitleThread *t)
 {
@@ -101,6 +123,10 @@ static void TitleSkyBlink(TitleThread *t)
         TitleSpriteDraw(hidden);
     } else if (number == STARS && TitleRandomBelow(8) == 0) {
         TitleThreadStart(t, &title_faller_plan);
+    } else if (number > STARS && number <= STARS + STARS_BESIDE) {
+        hidden = stars_beside[number - STARS - 1];
+        hidden->hidden = true;
+        TitleSpriteDraw(hidden);
     }
 }
 
@@ -120,10 +146,12 @@ static Progress TitleSkyThread(TitleThread *t)
         case BEGIN:
             TitleSpriteInit(STAR_KIND);
             hidden = NULL;
+            picture.sky_wide = true;
             TitleSkyBackdrop();
             TitleSkyLoadSprites();
             TitleSkyStars();
             TitleSkyFigure();
+            strew_beside();
             TitleThreadStart(t, &title_panel_plan);
             step_to(&t->step, PANEL_FIRST);
             break;

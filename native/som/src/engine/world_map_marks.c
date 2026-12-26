@@ -17,12 +17,14 @@ static void hide_frame(void)
         g.sprites[i].y = SPRITE_OFF;
 }
 
-/* The corners' places are bytes: at the edges of the map the frame comes round. */
-static void place_frame(u8 left, u8 top)
+/* The corners' places are bytes: at the edges of the map the frame comes round. In a larger view, which has the sea beyond them, it is whole. */
+static void place_frame(int left, int top)
 {
     for (int i = 0; i < CORNERS; i++) {
-        g.sprites[i].x = (u8)(left + (i & 1) * CORNER_DOTS);
-        g.sprites[i].y = (u8)(top + (i >> 1) * CORNER_DOTS);
+        int x = left + (i & 1) * CORNER_DOTS, y = top + (i >> 1) * CORNER_DOTS;
+
+        g.sprites[i].x = (s16)(view_is_larger() ? x : x & 0xFF);
+        g.sprites[i].y = (s16)(view_is_larger() ? y : y & 0xFF);
     }
 }
 
@@ -56,7 +58,7 @@ static void place_marks(int x, int y, int scroll)
     }
 
     int top = (y >> 1 & 0xFF) - FRAME_MIDDLE;
-    place_frame((u8)((x >> 1) - FRAME_MIDDLE), (u8)(top - scroll - (top < 0)));
+    place_frame((x >> 1) - FRAME_MIDDLE, top - scroll - (top < 0));
 }
 
 /*

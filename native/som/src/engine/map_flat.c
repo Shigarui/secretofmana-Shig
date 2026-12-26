@@ -15,8 +15,11 @@
 /* A dot of the map is four fields, so that the world is 32 tiles each way. The screen has 28 of its rows; scrolled down by
    32 lines, the lower piece, it shows the last ones. */
 enum { ROW_TILES = 32, TILE_LINES = 8, FIELDS_A_DOT = 2, FIELDS_A_TILE = TILE_LINES * FIELDS_A_DOT, LOWER_SCROLL = 32 };
-/* The first two rows of tiles serve both ends of the map: its rows 0 and 1, or 30 and 31. */
-enum { ROWS_KEPT = 30, ROWS_SHARED = 2 };
+/* The original draws the first 30 rows of tiles, and the last two only when the lower piece is shown, for which it has no room before. Here they
+   are drawn when the others are done: nothing of them is seen until then. */
+enum { ROWS_DRAWN = 30 };
+/* Round the world is the sea, and in a larger view it goes on: the tile map has this many tiles more on each side. */
+enum { SEA_ACROSS = VIEW_X_MOST / TILE_LINES, SEA_DOWN = 4, MAP_COLUMNS = SEA_ACROSS + ROW_TILES + SEA_ACROSS, MAP_ROWS = SEA_DOWN + ROW_TILES + SEA_DOWN };
 
 /*
  * The map is drawn from its top while the player watches, as fast as the original can work it out, four tiles at a time. In
@@ -26,7 +29,7 @@ enum { ROWS_KEPT = 30, ROWS_SHARED = 2 };
  * That is 1.8 frames, so the piece goes out in the second blank. Before the first piece of a row of tiles 16 rows of the
  * world are unpacked, for which 2.0 to 2.9 frames go: with the piece 3.8 to 4.7, so nearly always the fifth blank.
  */
-enum { PIECE_TILES = 4, PIECES_A_ROW = ROW_TILES / PIECE_TILES, PIECES = ROWS_KEPT * PIECES_A_ROW };
+enum { PIECE_TILES = 4, PIECES_A_ROW = ROW_TILES / PIECE_TILES, PIECES = ROWS_DRAWN * PIECES_A_ROW };
 enum { PIECE_FRAMES = 2, FIRST_PIECE_FRAMES = 5 };
 
 typedef enum FlatMapState { DRAWS, DRAWN, SWAPS, MOVES } FlatMapState;
@@ -74,19 +77,22 @@ static void draw_tiles(int first_tile, int row, int column, int count)
     video_ground_tiles(TILES_WORLD, first_tile, dots, count);
 }
 
+static void draw_rows(int first, int behind)
+{
+    for (int row = first; row < behind; row++)
+        draw_tiles(row * ROW_TILES, row, 0, ROW_TILES);
+}
+
 /*
  * @routine C0:ADF9 MapFlatSwapRows
  * @routine C0:AFC4 MapFlatKeepRows
  * @routine C0:AFF9 MapFlatDrawLast
- * WHAT IT DOES: Puts the rows that belong to this piece of the map in the place they share and scrolls to the piece.
+ * WHAT IT DOES: Scrolls to the piece of the map.
  */
 static void show_piece(void)
 {
-    int row = flat.lower ? ROWS_KEPT : 0;
-
-    for (int i = 0; i < ROWS_SHARED; i++)
-        draw_tiles(i * ROW_TILES, row + i, 0, ROW_TILES);
-    picture.scroll[0].y = flat.lower ? LOWER_SCROLL : 0;
+    picture.scroll[0].x = SEA_ACROSS * TILE_LINES;
+    picture.scroll[0].y = (s16)(SEA_DOWN * TILE_LINES + (flat.lower ? LOWER_SCROLL : 0));
 }
 
 /*
@@ -100,6 +106,31 @@ static void ask_piece(bool lower)
     flat.state = SWAPS;
 }
 
+/* The number of the tile that is shown at a place of the world, which can lie beyond it: there one that is all sea, as the first of each row is
+   and the last. */
+static int tile_at(int row, int column)
+{
+    const int last = ROW_TILES - 1;
+
+    column = column < 0 ? 0 : column > last ? last : column;
+    if (row == ROW_TILES && !view_is_larger())
+        return ROWS_DRAWN * ROW_TILES + column;     /* the original's last line, with the lower piece, begins the two last rows again */
+    if (row < 0 || row > last)
+        return row < 0 ? 0 : last * ROW_TILES;
+    return row * ROW_TILES + column;
+}
+
+static void lay_map(void)
+{
+    u16 words[MAP_ROWS][MAP_COLUMNS];
+
+    for (int row = 0; row < MAP_ROWS; row++) {
+        for (int column = 0; column < MAP_COLUMNS; column++)
+            words[row][column] = (u16)tile_at(row - SEA_DOWN, column - SEA_ACROSS);
+    }
+    video_map(MAP_WORLD, 0, 0, MAP_COLUMNS, MAP_ROWS, words[0]);
+}
+
 /*
  * @routine C0:AD17 MapFlatSetUp
  * @routine C0:B00D MapFlatClearRows
@@ -107,10 +138,8 @@ static void ask_piece(bool lower)
  */
 static void set_up_screen(void)
 {
-    enum { TILES = ROWS_KEPT * ROW_TILES, MAP_ROWS = 32 };
     static const u8 no_dots[TILE_LINES * TILE_LINES];
     static const u16 black = 0;
-    u16 words[MAP_ROWS][ROW_TILES];
 
     video_screen(SCREEN_WORLD);
     video_plain();
@@ -120,11 +149,10 @@ static void set_up_screen(void)
     picture.sub = 0;
     video_colours(0, 1, &black);
 
-    for (int tile = 0; tile < TILES; tile++)
+    for (int tile = 0; tile < ROW_TILES * ROW_TILES; tile++)
         video_ground_tiles(TILES_WORLD, tile, no_dots, 1);
-    for (int place = 0; place < MAP_ROWS * ROW_TILES; place++)
-        words[place / ROW_TILES][place % ROW_TILES] = (u16)(place % TILES);
-    video_map(MAP_WORLD, 0, 0, ROW_TILES, MAP_ROWS, words[0]);
+    lay_map();
+    show_piece();
 }
 
 /*
@@ -136,18 +164,17 @@ void FlatMapSetUp(void)
 {
     ScreenSwitchOff();
     FlightClear();
+    flat.lower = false;
     set_up_screen();
     MapWorldMarksSetUp();
     flat.x = g.world_x >> 3 & (WORLD_FIELDS - 1);
     flat.y = g.world_y >> 3 & (WORLD_FIELDS - 1);
-    flat.lower = false;
     flat.state = DRAWS;
     flat.piece = 0;
     flat.wait = FIRST_PIECE_FRAMES;
     picture.brightness = 0;
     if (plus(PLUS_ENHANCED_WORLD_MAP)) {        /* which has the whole of it drawn beforehand */
-        for (int row = 0; row < ROWS_KEPT; row++)
-            draw_tiles(row * ROW_TILES, row, 0, ROW_TILES);
+        draw_rows(0, ROW_TILES);
         flat.state = DRAWN;
     }
 }
@@ -178,8 +205,10 @@ static void draw_on(void)
     draw_tiles(flat.piece * PIECE_TILES, flat.piece / PIECES_A_ROW, flat.piece % PIECES_A_ROW * PIECE_TILES, PIECE_TILES);
     flat.piece++;
     flat.wait = flat.piece % PIECES_A_ROW == 0 ? FIRST_PIECE_FRAMES : PIECE_FRAMES;
-    if (flat.piece == PIECES)
+    if (flat.piece == PIECES) {
+        draw_rows(ROWS_DRAWN, ROW_TILES);
         flat.state = DRAWN;
+    }
 }
 
 /*
@@ -245,6 +274,7 @@ WorldMapEnd FlatMapFrame(void)
 
     if (end != WORLD_MAP_GOES_ON || flow_leaving())
         return end;
+    lay_map();
     if (flat.state != DRAWS)
         brighten();
     switch (flat.state) {

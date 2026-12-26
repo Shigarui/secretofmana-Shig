@@ -35,6 +35,7 @@ static void start_picture(void)
     picture.prevent = EVERYWHERE;
     picture.fixed_colour = 0;
     picture.painting.open = 0;
+    picture.sky_wide = false;
 }
 
 /*

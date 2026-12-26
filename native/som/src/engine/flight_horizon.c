@@ -54,7 +54,32 @@ static void turn_layer(HorizonLayer *layer, bool right, int step)
     put_column(layer, x, column);
 }
 
-/* A view larger than the screen shows more columns on both sides, and above the picture its highest row again. */
+/* The pictures have one cloud ten times and four banks of clouds that look much the same. The original's screen shows two of them, or three, at a
+   time; a larger view has twice as many, so there every second one is seen from the other side. */
+typedef struct Turned { TileMap map; u8 column, columns, row, rows; } Turned;
+static const Turned turned[] = {
+    { MAP_FLIGHT_1, 13, 16, 6, 2 }, { MAP_FLIGHT_1, 34, 16, 8, 2 }, { MAP_FLIGHT_1, 68, 16, 1, 2 }, { MAP_FLIGHT_1, 112, 16, 0, 2 },
+    { MAP_FLIGHT_1, 166, 16, 6, 2 }, { MAP_FLIGHT_2, 2, 16, 11, 3 }, { MAP_FLIGHT_2, 89, 19, 11, 3 }
+};
+
+static void turn_clouds(const HorizonLayer *layer, int column, u16 tiles[COLUMN_TILES])
+{
+    enum { OTHER_SIDE = 0x4000 };
+
+    for (int i = 0; i < COUNT(turned); i++) {
+        const Turned *cloud = &turned[i];
+        const int across = column - cloud->column;
+
+        if (cloud->map != layer->map || across < 0 || across >= cloud->columns)
+            continue;
+        const u8 *from = data_at(layer->picture, (u16)((cloud->column + cloud->columns - 1 - across) * COLUMN_TILES * sizeof *tiles));
+        memcpy(&tiles[cloud->row], from + cloud->row * sizeof *tiles, cloud->rows * sizeof *tiles);
+        for (int row = cloud->row; row < cloud->row + cloud->rows; row++)
+            tiles[row] ^= OTHER_SIDE;
+    }
+}
+
+/* A view larger than the screen shows more columns on both sides, and above the picture the sky's highest row again. */
 static void fill_view(const HorizonLayer *layer)
 {
     int beside = view.x / TILE_DOTS + 2;
@@ -63,12 +88,14 @@ static void fill_view(const HorizonLayer *layer)
     for (int i = -beside; i <= SCREEN_COLUMNS + beside; i++) {
         int column = (layer->column + i + layer->columns) % layer->columns;
         int x = (layer->shown / TILE_DOTS + i + MAP_COLUMNS) % MAP_COLUMNS;
-        u16 highest[VIEW_Y_MOST / TILE_DOTS + 1];
+        u16 tiles[COLUMN_TILES], highest[VIEW_Y_MOST / TILE_DOTS + 1];
 
-        put_column(layer, x, column);
+        memcpy(tiles, data_at(layer->picture, (u16)(column * sizeof tiles)), sizeof tiles);
+        turn_clouds(layer, column, tiles);
+        video_map(layer->map, x, 0, 1, COLUMN_TILES, tiles);
         if (above == 0)
             continue;
-        memcpy(highest, data_at(layer->picture, (u16)(column * COLUMN_TILES * sizeof *highest)), sizeof *highest);
+        highest[0] = layer->map == MAP_FLIGHT_1 ? 0 : tiles[0];     /* of the clouds nothing goes on upwards */
         for (int row = 1; row < above; row++)
             highest[row] = highest[0];
         video_map(layer->map, x, MAP_ROWS - above, 1, above, highest);

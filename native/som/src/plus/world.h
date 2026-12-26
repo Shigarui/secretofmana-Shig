@@ -11,6 +11,9 @@ bool plus_world(void);                          /* the world is that of a "New G
 /* A row of the world as the story has made it: `fields`, or `room` with what is different. */
 const u8 *plus_world_row(int row, const u8 *fields, u8 room[WORLD_FIELDS]);
 
+/* A number for the look that the world has now: with the same one every row is the same. */
+int plus_world_look(void);
+
 const u8 *plus_moving_ground(const u8 *usual);  /* the 64 pictures of the ground's tiles that move */
 void plus_move_ground(void);                    /* those the usual world has not, behind the usual ones of a frame of the flight */
 

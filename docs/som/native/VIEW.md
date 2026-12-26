@@ -64,11 +64,17 @@ A layer that moves by itself, water or clouds, repeats as it always did. If its 
 wood, its first and last rows go on above and below the original's screen instead. If its picture ends in rows of one single tile, a sky or the
 dark, there is more of that above and below, and only what is drawn as a pillar goes on upwards.
 
-Two maps have something of their own in the program. The roof on the right of the castle on map 21 goes on as the one on the left does. On map
-128 two tiles of high grass beside a cliff, cut off straight in the original, have an edge; at 4:3 they are as they were.
+A layer that keeps step with the heroes' one goes with it, also while an event moves both: the opening scene on the log is such a map.
 
-The night scene of the prologue has rules of its own ([map_night.c](../../../native/som/src/engine/map_night.c)), for its picture ends in the
-middle of the map: the mountains go on every seven fields, the clouds every 21, with the one moon, and the grass and the river go on below.
+Some maps have something of their own in the program. The roof on the right of the castle on map 21 goes on as the one on the left does. Where a
+map maker left an edge half drawn, because the original never showed it, a list says which of the map's own fields stand there
+([map_mends.c](../../../native/som/src/engine/map_mends.c)): woods whose trees stand one field apart, cliffs without a foot, bits of other
+rooms. It is for maps 19, 23, 25 with its copy 152, 109, 113, 128, 133, 178 and 226. At 4:3 all of them are as they were.
+
+Far pictures with single things in them must not come round in sight ([map_far.c](../../../native/som/src/engine/map_far.c)). In the day's sky of
+maps 64 and 150 and in the prologue's night on map 179 the original's clouds are set anew, with one moon and one river; its mountains come again
+every seven fields, as they do on the original's screen. In the heart of the fortress, maps 177, 237 and 251, more machines hang past the four
+pillars.
 
 ## Who is awake
 
@@ -92,11 +98,13 @@ the edge that is seen.
 | Big menus | in the middle, their drifting background over all of the view |
 | Bosses drawn as a layer | once, at their place; they no longer vanish or come round at the old edge |
 | Round of light, gusts, drifting sprites | from edge to edge |
-| Flight | ground, haze, hills and sky over all of the view; the compass has more marks |
+| Flight | ground, haze, hills and sky over all of the view; the ground is 2048 dots of the world and not 1024 ([wide_ground.c](../../../native/som/src/video/wide_ground.c)), so none of it is seen twice; every second cloud is turned round; the compass has more marks |
 | Rings | come from outside the view and leave it |
 | Logo over the opening | slides through the whole view, in the original's time |
-| Title | the painting fills it, up to 2.35:1; the logo and the text at the original's place; the flamingos cross all of it |
-| The flat map, the globe, the show of the creature | the original's picture in the middle of black |
+| Title | the painting fills it; the wider the view, the less of it above and below, but the heroes are whole; the logo and the text at the original's place; the flamingos cross all of it |
+| The flat map | over all of the view, all of the world's rows; past the world's edge there is sea |
+| The show of the creature, "The End" | over all of the view, with more clouds, stars and leaves beside the original's |
+| The globe | the original's picture in the middle of black |
 
 ## What stays short
 
@@ -104,5 +112,4 @@ the edge that is seen.
 - A boss's own arena is as wide as its map; past it stands the map's border. Where the ground itself turns, it goes on as it does in the original.
 - Some cuts are the original's own, drawn so in its maps, and are seen at 4:3 too.
 - On a map hardly larger than the view, an enemy can only wake at its far end, and that may be in sight.
-- The flight's ground is a map of 1024 dots that comes round. In the widest views its farthest lines, in the haze, show some of it twice.
 - The round of light is at most 510 dots wide, as in the original.

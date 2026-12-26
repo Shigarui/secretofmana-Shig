@@ -1,6 +1,7 @@
 /* video.c: the picture as the game sets it, handed to the engine. */
 #include "video/video.h"
 #include "video/painting.h"
+#include "video/wide_ground.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -183,10 +184,10 @@ static const MapForm map_forms[TILE_MAPS] = {
     [MAP_FLIGHT_1] = { 128, 64 },
     [MAP_FLIGHT_2] = { 128, 64 },
     [MAP_GROUND] = { 128, 128 },
-    [MAP_WORLD] = { 32, 32 },
+    [MAP_WORLD] = { 96, 40 },
     [MAP_TITLE_1] = { 32, 32 },
     [MAP_TITLE_2] = { 32, 32 },
-    [MAP_TITLE_3] = { 64, 32 },
+    [MAP_TITLE_3] = { 128, 32 },
     [MAP_TITLE_GROUND] = { 128, 128 },
     [MAP_WIDE_1] = { 104, 92 },
     [MAP_WIDE_2] = { 104, 92 }
@@ -443,6 +444,8 @@ static const ScreenForm screen_forms[SCREENS] = {
                        { TILES_WORLD, NO_SET, NO_SET, NO_SET }, { MAP_WORLD, NO_MAP, NO_MAP, NO_MAP } },
     [SCREEN_GLOBE] = { 7, false, 1, 2, TILES_SPRITES, TILES_GROUND, MAP_GROUND,
                        { NO_SET, NO_SET, NO_SET, NO_SET }, { NO_MAP, NO_MAP, NO_MAP, NO_MAP } },
+    [SCREEN_SHOW] = { 7, false, 1, 2, TILES_SPRITES, TILES_GROUND, MAP_GROUND,
+                      { NO_SET, NO_SET, NO_SET, NO_SET }, { NO_MAP, NO_MAP, NO_MAP, NO_MAP } },
     [SCREEN_TITLE] = { 1, true, 1, 2, TILES_SPRITES, TILES_TITLE_GROUND, MAP_TITLE_GROUND,
                        { TILES_TITLE_1, TILES_TITLE_2, TILES_TITLE_3, NO_SET }, { MAP_TITLE_1, MAP_TITLE_2, MAP_TITLE_3, NO_MAP } }
 };
@@ -584,6 +587,7 @@ void video_open(void)
         stop("the tile sets have %d bytes, not %d", (int)given, (int)sizeof tile_bytes_given);
     for (int i = 0; i < TILE_MAPS; i++)
         maps[i] = i == MAP_TEXT ? nshvc_map_create(TEXT_SIDE, TEXT_SIDE) : nshvc_map_create(map_forms[i].width, map_forms[i].height);
+    wide_ground_open();
     video_init();
 }
 
@@ -717,8 +721,9 @@ void video_show_new(void)
 
 /* How the original's screen lies in this picture. The engine counts the lines on which something changes from the original's first one, so
    that nothing can change above it. Where a map is seen in a view that is higher, its count begins at the view's first line instead, and
-   everything that goes by lines is moved down here. The status line then stands at the foot of the view, away from the rest of its layer;
-   that is not done while the text's layer is scrolled, as the staff roll is. */
+   everything that goes by lines is moved down here; so too in the show, whose sky comes in from the view's upper edge. On a map the status line
+   then stands at the foot of the view, away from the rest of its layer; that is not done while the text's layer is scrolled, as the staff roll
+   is. */
 static struct {
     bool on_map;
     bool foot_apart;
@@ -729,18 +734,23 @@ static void lay_frame(void)
 {
     frame.on_map = screen == SCREEN_MAP || screen == SCREEN_TURNED_MAP;
     frame.foot_apart = frame.on_map && view.y != 0 && !logo_shown && picture.scroll[2].x == 0 && picture.scroll[2].y == 0;
-    frame.above = frame.foot_apart ? view.y : 0;
+    frame.above = frame.foot_apart || screen == SCREEN_SHOW ? view.y : 0;
 }
 
 /* The title's painting takes the place of its first layer, and fills the window. */
 static bool shows_painting(void) { return screen == SCREEN_TITLE && picture.painting.open > 0 && painting_is_there(); }
 
+static bool shows_sky(void) { return screen == SCREEN_TITLE && picture.sky_wide; }
+
+/* The flight in a larger view has more of the world under it. */
+static bool shows_wide_ground(void) { return screen == SCREEN_FLIGHT && view_is_larger(); }
+
 /* These show the original's picture as it was, in the middle of black. */
 static bool is_fixed(void)
 {
-    if (shows_painting())
+    if (shows_painting() || shows_sky())
         return false;
-    return screen == SCREEN_WORLD || screen == SCREEN_GLOBE || screen == SCREEN_TITLE;
+    return screen == SCREEN_GLOBE || screen == SCREEN_TITLE;
 }
 
 static bool is_wide(int layer)
@@ -836,6 +846,8 @@ static void draw_ground(const ScreenForm *form)
         ground.tiles = sets[form->ground_set];
         ground.map = maps[form->ground_map];
     }
+    if (shows_wide_ground())
+        wide_ground_lay(&ground, picture.over.x, picture.over.y);
     nshvc_mode7_set(&ground);
 }
 
@@ -975,6 +987,8 @@ static void line_changes(int line, LineEffect e, s32 value)
         break;
     case LINE_GROUND_Y:
         value -= frame.above;
+        if (shows_wide_ground())
+            value += wide_ground_down(picture.over.y);
         break;
     case LINE_WINDOW_1_LEFT:
     case LINE_WINDOW_2_LEFT:
@@ -1079,6 +1093,8 @@ static nshvc_limits limits_now(void)
 
     if (shows_painting())
         limits.layer_clip[1] = limits.layer_clip[2] = 1;
+    else if (shows_sky())
+        limits.layer_clip[0] = 1;                       /* what is written below it stands there once */
     else if (screen == SCREEN_MENU)
         limits.layer_clip[1] = limits.layer_clip[SPRITE_LAYER] = 1;
     else if (!is_fixed() && view.y != 0)

@@ -37,6 +37,7 @@ NOT_KEPT = [
     ('system/main.c', {'begin.begun'}, "the real update's alone"),
     ('video/video.c', {'sets', 'maps', 'tiles_given'}, 'made once; video_open() has the tiles themselves kept'),
     ('video/painting.c', None, 'drawing'),
+    ('video/wide_ground.c', None, 'drawing, made of the world itself'),
     ('video/jpeg.c', None, 'drawing: a table worked out once'),
     ('video/video.c', {'frame'}, 'worked out anew for each picture'),
     ('net/', None, "the network game's own: what it keeps lies around the game's state, not in it"),

@@ -9,6 +9,31 @@ static KEEP_HERE struct {
     int delay;                  /* frames until the next one */
 } panel;
 
+/* A larger view shows more on both sides of the original's 32 columns, which stand in the middle: at the left, where the picture ends in the
+   crown of a tree, the crown goes on with a few gaps in it, and at the right the open sky. */
+enum { ROWS = 14, BESIDE = 32 };
+
+static void draw_beside(const u16 words[ROWS][TITLE_COLUMNS])
+{
+    enum { FLIP_X = 0x4000, FLIP_Y = 0x8000, GAP_ROW = 3, GAP_COLUMN = 6 };     /* a gap of two tiles, one over the other, dark all round */
+    static const struct { u8 column, row; u16 flips; } gaps[] = { { 26, 6, FLIP_X }, { 19, 10, FLIP_Y }, { 13, 4, 0 }, { 8, 8, FLIP_X | FLIP_Y } };
+    u16 crown[ROWS][BESIDE], sky[ROWS][BESIDE];
+
+    for (int i = 0; i < ROWS * BESIDE; i++) {
+        crown[i / BESIDE][i % BESIDE] = words[0][0];
+        sky[i / BESIDE][i % BESIDE] = words[ROWS / 2][TITLE_COLUMNS - 1];
+    }
+    for (int i = 0; i < COUNT(gaps); i++) {
+        for (int half = 0; half < 2; half++) {
+            int from = gaps[i].flips & FLIP_Y ? 1 - half : half;
+
+            crown[gaps[i].row + half][gaps[i].column] = words[GAP_ROW + from][GAP_COLUMN] ^ gaps[i].flips;
+        }
+    }
+    video_map(MAP_TITLE_3, 0, 0, BESIDE, ROWS, crown[0]);
+    video_map(MAP_TITLE_3, BESIDE + TITLE_COLUMNS, 0, BESIDE, ROWS, sky[0]);
+}
+
 /*
  * @routine E0:BA7F TitlePanelDraw
  * WHAT IT DOES: Puts the panel's picture on layer 3, 56 lines down.
@@ -16,8 +41,8 @@ static KEEP_HERE struct {
  */
 static void TitlePanelDraw(void)
 {
-    enum { TILES = 512, ROWS = 14, HALF = 16, HALF_TILES = 256, IN_FRONT = 0x2000, EMPTY = 0x210F };
-    u16 words[ROWS][2 * HALF];
+    enum { TILES = 512, HALF = 16, HALF_TILES = 256, IN_FRONT = 0x2000, EMPTY = 0x210F };
+    u16 words[ROWS][TITLE_COLUMNS];
     int palette = TitlePaletteTake(0);
 
     video_tiles(TILES_TITLE_3, 0, data_at(SET_TITLE_PANEL_TILES, 0), TILES);
@@ -31,8 +56,9 @@ static void TitlePanelDraw(void)
         }
     }
     video_map_fill(MAP_TITLE_3, EMPTY);
-    video_map(MAP_TITLE_3, 0, 0, 2 * HALF, ROWS, words[0]);
-    picture.scroll[2].x = 0;
+    video_map(MAP_TITLE_3, BESIDE, 0, TITLE_COLUMNS, ROWS, words[0]);
+    draw_beside(words);
+    picture.scroll[2].x = BESIDE * 8;
     picture.scroll[2].y = -56;
 }
 

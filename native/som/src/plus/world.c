@@ -52,6 +52,13 @@ const u8 *plus_world_row(int row, const u8 *fields, u8 room[WORLD_FIELDS])
     return room;
 }
 
+int plus_world_look(void)
+{
+    if (!plus_world())
+        return 0;
+    return 1 | fortress_rises() << 1 | tree_stands() << 2 | (g.event_flags[TROPICS] >= 3) << 3 | (g.event_flags[WATER_OF_THE_DESERT] < 2) << 4;
+}
+
 /* ---- the ground that moves ---- */
 
 enum { TILE_DOTS = 64, PICTURES = 64, ROW = 16 };

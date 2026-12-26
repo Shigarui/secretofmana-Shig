@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include "engine/map_night.h"
+#include "engine/map_far.h"
 #include "engine/map_rooms.h"
 #include "engine/map_screen.h"
 #include "engine/objects.h"
@@ -198,26 +198,28 @@ static int row_past_the_end(int layer, int column, int row, int screen_row, int 
 
 /* The same for a layer that moves by itself: it comes round. Beside the original's screen it does so where its picture ends. Above and below
    the picture's first and last row go on, unless they fit together or it ends in one single tile. */
-static const TilePicture *field_that_comes_round(const MapLayer *layer, int column, int row, int screen_row, bool on_screen)
+static const TilePicture *field_that_comes_round(const MapLayer *layer, int column, int row, int screen_column, int screen_row,
+                                                 bool on_screen)
 {
     int number = layer_number(layer);
-    MapField drawn_there = MapRoomsDrawn(number);
+    MapField drawn_there = MapRoomsDrawn(number), far;
 
     if (!on_screen) {
         if (MapRoomsPlainFrom(number) > 0)
             row = row_past_the_end(number, round_in(column, *layer->tiles_x), row, screen_row, *layer->tiles_y);
         else if (!MapRoomsJoinsDown(number))
             row = row_that_goes_on(row, screen_row, *layer->tiles_y);
+    }
+    if (number == SECOND_LAYER && MapFarField(column, round_in(row, *layer->tiles_y), screen_column, screen_row, &far))
+        return &drawn[number][far.row][far.column];
+    if (!on_screen) {
         if (drawn_there.column < *layer->tiles_x) {
             column = round_in(column, drawn_there.column);
             if (row >= drawn_there.row)
                 row = drawn_there.row - 1;
         }
     }
-    MapField field = { (u8)round_in(column, *layer->tiles_x), (u8)round_in(row, *layer->tiles_y) };
-
-    MapNightField(field.column, field.row, &field);
-    return &drawn[number][field.row][field.column];
+    return &drawn[number][round_in(row, *layer->tiles_y)][round_in(column, *layer->tiles_x)];
 }
 
 /* Sends the two rows of tiles of a row of fields, where they are new. */
@@ -264,7 +266,8 @@ static void make_layer(int number)
             bool on_screen = column >= screen_column && column < screen_column + SCREEN_FIELDS_ACROSS && row >= screen_row
                              && row < screen_row + SCREEN_FIELDS_DOWN;
 
-            fields[across] = by_rooms ? field_shown(&layer, column, row, on_screen) : field_that_comes_round(&layer, column, row, screen_row, on_screen);
+            fields[across] = by_rooms ? field_shown(&layer, column, row, on_screen)
+                                      : field_that_comes_round(&layer, column, row, screen_column, screen_row, on_screen);
         }
         send_rows(number, down, fields, columns);
     }
