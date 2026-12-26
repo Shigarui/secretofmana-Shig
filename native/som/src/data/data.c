@@ -1,8 +1,9 @@
 /*
  * data.c: game.dat, read once when the game starts, whole, and kept for the run.
  *
- * It is the American version's data, and behind that, if the player has the cartridge, the Japanese one's in the same form; and last
- * the pictures of a "New Game +", which the converter has made of the two (plus/art.c).
+ * It is the American version's data, and behind that in the same form those of the other cartridges the player has, in the order of enum
+ * Language: the Japanese one's whole, of the French and the German one what belongs to the language, where all other parts are empty. Last
+ * come the pictures of a "New Game +", which the converter has made of the first two (plus/art.c).
  * tools/convert.py writes each: a head, a directory (place and size of each table in the order of DataTables, of each set in the
  * order of sets.inc, then the place of each routine's name), the names and the contents. All places are counted from its own
  * start. Its numbers have the low byte first, as those of the game's data.
@@ -22,7 +23,7 @@ enum { FORMAT = 1, NO_SET = 0xFF };
 
 typedef struct Head {
     char magic[8];
-    u32le format, version;              /* 0 American, 1 Japanese */
+    u32le format, version;              /* the version: a Language */
     u32le size;                         /* with all that belongs to it */
     u32le tables, sets, routines;       /* how many of each */
 } Head;
@@ -41,16 +42,17 @@ typedef struct Version {
     const Part *sets;
     DataTables tables;
 } Version;
-static Version versions[4];             /* American, Japanese; and copies of both that a "New Game +" changes */
-enum { COPIES = 2 };
-static Part copied[2][TABLES + DATA_SETS];      /* the copies' tables and sets, each with room behind what was copied */
-static bool using_japanese, using_copies;
+enum { COPIES = LANGUAGES };
+static Version versions[2 * LANGUAGES]; /* and behind them copies of all that a "New Game +" changes */
+static Part copied[LANGUAGES][TABLES + DATA_SETS];      /* the copies' tables and sets, each with room behind what was copied */
+static Language using;
+static bool using_copies;
 
 /* Where each set is taken from now. */
 static const u8 *set_from[DATA_SETS];
 static u32 set_size[DATA_SETS];
 
-static u8 *file;                        /* both, one behind the other, and the copies */
+static u8 *file;                        /* all, one behind the other, and the copies */
 static u32 file_size, file_print;
 static u32 art_at;                      /* where the pictures of a "New Game +" are in it */
 static const u32le *routine_names;
@@ -79,18 +81,21 @@ static u32 read_some(nshvc_asset asset, u8 *to, u32 size)
     return got;
 }
 
-static void check_head(const Head *head, u32 version)
+/* `before`: the version that lies before this one in the file, LANGUAGES: none. */
+static void check_head(const Head *head, u32 before)
 {
     if (memcmp(head->magic, MAGIC, sizeof MAGIC) != 0 || head->format != FORMAT || head->tables != TABLES || head->sets != DATA_SETS)
         fail("it does not belong to this program; make it anew with tools/convert.py");
-    if (head->version != version)
-        fail("the American version's data must come first, and the Japanese one's behind it");
+    if (before == LANGUAGES ? head->version != ENGLISH : head->version <= before || head->version >= LANGUAGES)
+        fail("the American version's data must come first, and the others' behind it in their order");
 }
 
 static size_t directory_size(const Head *head)
 {
     return sizeof *head + (head->tables + head->sets) * sizeof(Part) + head->routines * sizeof(u32le);
 }
+
+static u32 version_at[LANGUAGES], version_last = LANGUAGES;       /* where they lie in the file, 0: not there or the first; the last one read */
 
 /* Puts the next version of the file, or the pictures, behind what has been read of it, if there is more; returns where all of it lies
    now. */
@@ -108,7 +113,9 @@ static u8 *read_version(nshvc_asset asset, u8 *bytes)
         art_at = file_size;
         size = ((const ArtHead *)(const void *)&head)->size;
     } else {
-        check_head(&head, bytes != NULL);
+        check_head(&head, version_last);
+        version_last = head.version;
+        version_at[version_last] = file_size;
         size = head.size;
     }
     if (size < sizeof head || size > MOST)
@@ -123,17 +130,15 @@ static u8 *read_version(nshvc_asset asset, u8 *bytes)
     return bytes;
 }
 
-/* Finds the parts of the version that begins at `start` and has `room` bytes there. */
-static void open_version(u32 version, const u8 *start, u32 room)
+/* Finds the parts of a version. */
+static void open_version(Language version)
 {
+    const u8 *start = file + version_at[version];
     const Head *head = (const Head *)(const void *)start;
     const Part *parts = (const Part *)(const void *)(start + sizeof *head);
     const void *tables[TABLES];
 
-    if (room < sizeof *head)
-        fail("it is cut short; make it anew with tools/convert.py");
-    check_head(head, version);
-    if (head->size > room || head->size < directory_size(head))
+    if (head->size < directory_size(head))
         fail("its directory is damaged");
     for (u32 i = 0; i < TABLES + DATA_SETS; i++)
         if (parts[i].at > head->size || parts[i].size > head->size - parts[i].at)
@@ -149,71 +154,81 @@ static void open_version(u32 version, const u8 *start, u32 room)
 /* The game has no plus. In each font it takes the place of a sign that nothing says. */
 static void add_plus_sign(void)
 {
-    enum { ENGLISH_PLACE = 78, ENGLISH_BYTES = 12, JAPANESE_PLACE = 325, JAPANESE_BYTES = 18 };
-    static const u8 english[ENGLISH_BYTES] = { 0, 0, 0, 0x18, 0x18, 0x7E, 0x7E, 0x18, 0x18 };
-    static const u8 in_japanese[JAPANESE_BYTES] = {
-        0, 0, 0, 0x06, 0x00, 0x60, 0x06, 0x07, 0xFE, 0x7F, 0xE0, 0x60, 0x06, 0x00, 0x60, 0, 0, 0
-    };
+    enum { LATIN_PLACE = 78, LATIN_BYTES = 12, KANA_PLACE = 325, KANA_BYTES = 18 };
+    static const u8 latin[LATIN_BYTES] = { 0, 0, 0, 0x18, 0x18, 0x7E, 0x7E, 0x18, 0x18 };
+    static const u8 kana[KANA_BYTES] = { 0, 0, 0, 0x06, 0x00, 0x60, 0x06, 0x07, 0xFE, 0x7F, 0xE0, 0x60, 0x06, 0x00, 0x60, 0, 0, 0 };
 
-    memcpy(file + versions[0].sets[SET_FONT].at + ENGLISH_PLACE * ENGLISH_BYTES, english, sizeof english);
-    if (versions[1].start != NULL)
-        memcpy(file + (versions[1].start - versions[0].start) + versions[1].sets[SET_FONT].at + JAPANESE_PLACE * JAPANESE_BYTES, in_japanese,
-               sizeof in_japanese);
+    for (Language l = 0; l < LANGUAGES; l++) {
+        u8 *font = data_has(l) ? file + version_at[l] + versions[l].sets[SET_FONT].at : NULL;
+
+        if (font != NULL && l == JAPANESE)
+            memcpy(font + KANA_PLACE * KANA_BYTES, kana, sizeof kana);
+        else if (font != NULL)
+            memcpy(font + LATIN_PLACE * LATIN_BYTES, latin, sizeof latin);
+    }
 }
 
 /* ---- the copies that a "New Game +" changes ---- */
 
-/* Behind each table and each set, for what is added to it, and up to the next one's start. */
-enum { ALIGNED = 16, ROOMS = TABLES * (DATA_TABLE_ROOM + ALIGNED) + DATA_SETS * (DATA_SET_ROOM + ALIGNED) + DATA_EVENT_ROOM - DATA_SET_ROOM };
+enum { ALIGNED = 16 };
 
 static const Part *parts_of(int version) { return versions[version].sets - TABLES; }
 
-/* Where each part of the copies lies, from `at` on. Their contents are not there yet. */
-static void lay_out_copies(u32 at)
+/* Where each part of the copies lies, from `at` on, with room behind it for what is added; returns the end. An empty part stays so. */
+static u32 lay_out_copies(u32 at)
 {
-    for (int version = 0; version < 2 && versions[version].start != NULL; version++) {
-        const Part *parts = parts_of(version);
-        Version *copy = &versions[COPIES + version];
+    for (Language l = 0; l < LANGUAGES; l++) {
+        for (int i = 0; data_has(l) && i < TABLES + DATA_SETS; i++) {
+            const u32 size = parts_of(l)[i].size;
+
+            at = (at + ALIGNED - 1) / ALIGNED * ALIGNED;
+            copied[l][i] = (Part){ at, size != 0 ? size + data_room(i) : 0 };
+            at += copied[l][i].size;
+        }
+    }
+    return at;
+}
+
+/* Their contents are not there yet. */
+static void open_copies(void)
+{
+    for (Language l = 0; l < LANGUAGES; l++) {
         const void *tables[TABLES];
 
-        for (int i = 0; i < TABLES + DATA_SETS; i++) {
-            at = (at + ALIGNED - 1) / ALIGNED * ALIGNED;
-            copied[version][i] = (Part){ at, parts[i].size + data_room(i) };
-            if (i < TABLES)
-                tables[i] = file + at;
-            at += copied[version][i].size;
-        }
-        *copy = (Version){ .start = file, .sets = &copied[version][TABLES] };
-        memcpy(&copy->tables, tables, sizeof tables);
+        if (!data_has(l))
+            continue;
+        for (int i = 0; i < TABLES; i++)
+            tables[i] = file + copied[l][i].at;
+        versions[COPIES + l] = (Version){ .start = file, .sets = &copied[l][TABLES] };
+        memcpy(&versions[COPIES + l].tables, tables, sizeof tables);
     }
 }
 
 void data_copy_anew(void)
 {
-    for (int version = 0; version < 2 && versions[version].start != NULL; version++) {
-        const Part *parts = parts_of(version);
+    for (Language l = 0; l < LANGUAGES; l++) {
+        for (int i = 0; data_has(l) && i < TABLES + DATA_SETS; i++) {
+            const Part part = parts_of(l)[i];
+            u8 *to = file + copied[l][i].at;
 
-        for (int i = 0; i < TABLES + DATA_SETS; i++) {
-            u8 *to = file + copied[version][i].at;
-
-            memcpy(to, versions[version].start + parts[i].at, parts[i].size);
-            memset(to + parts[i].size, 0, copied[version][i].size - parts[i].size);
+            memcpy(to, versions[l].start + part.at, part.size);
+            memset(to + part.size, 0, copied[l][i].size - part.size);
         }
     }
 }
 
-u8 *data_copy(bool the_japanese, int part, u32 *size)
+u8 *data_copy(Language l, int part, u32 *size)
 {
-    if (versions[the_japanese].start == NULL)
+    if (!data_has(l) || parts_of(l)[part].size == 0)
         return NULL;
-    *size = parts_of(the_japanese)[part].size;
-    return file + copied[the_japanese][part].at;
+    *size = parts_of(l)[part].size;
+    return file + copied[l][part].at;
 }
 
 /* ---- which of the versions is read ---- */
 
-bool data_has_japanese(void) { return versions[1].start != NULL; }
-bool data_full_title(void) { return data_has_japanese(); }
+bool data_has(Language l) { return versions[l].start != NULL; }
+bool data_full_title(void) { return data_has(JAPANESE); }
 
 const u8 *data_art(u32 *packs)
 {
@@ -223,7 +238,7 @@ const u8 *data_art(u32 *packs)
     return (const u8 *)(head + 1);
 }
 
-static const Version *version_now(bool the_japanese) { return &versions[(using_copies ? COPIES : 0) + the_japanese]; }
+static const Version *version_now(Language l) { return &versions[(using_copies ? COPIES : 0) + l]; }
 
 static void take_set(const Version *from, DataSet set)
 {
@@ -233,7 +248,7 @@ static void take_set(const Version *from, DataSet set)
 
 static void choose_versions(void)
 {
-    const Version *american = version_now(false), *from = version_now(using_japanese);
+    const Version *american = version_now(ENGLISH), *from = version_now(using);
 
     data = american->tables;
     for (int set = 0; set < DATA_SETS; set++)
@@ -244,12 +259,12 @@ static void choose_versions(void)
 #undef LANGUAGE_TABLE
 #undef LANGUAGE_SET
     if (data_full_title())
-        take_set(version_now(true), SET_TITLE_SCENERY);
+        take_set(version_now(JAPANESE), SET_TITLE_SCENERY);
 }
 
-void data_use_japanese(bool japanese_texts)
+void data_use_language(Language l)
 {
-    using_japanese = japanese_texts && data_has_japanese();
+    using = data_has(l) ? l : ENGLISH;
     choose_versions();
 }
 
@@ -259,23 +274,23 @@ void data_use_copies(bool copies)
     choose_versions();
 }
 
-const u8 *data_of_version(bool the_japanese, DataSet set, u16 offset)
+const u8 *data_of_version(Language l, DataSet set, u16 offset)
 {
-    const Version *v = version_now(the_japanese);
+    const Version *v = version_now(l);
 
     if (offset > v->sets[set].size)
         fail("a place lies behind the end of its set");
     return v->start + v->sets[set].at + offset;
 }
 
-const u8 *data_event(bool the_japanese, int number)
+const u8 *data_event(Language l, int number)
 {
     enum { IN_FIRST = 0x400 };
-    const DataTables *tables = &version_now(the_japanese)->tables;
+    const DataTables *tables = &version_now(l)->tables;
 
     if (number < IN_FIRST)
-        return data_of_version(the_japanese, SET_EVENTS_FIRST, tables->event_starts_low[number]);
-    return data_of_version(the_japanese, SET_EVENTS_SECOND, tables->event_starts_high[number - IN_FIRST]);
+        return data_of_version(l, SET_EVENTS_FIRST, tables->event_starts_low[number]);
+    return data_of_version(l, SET_EVENTS_SECOND, tables->event_starts_high[number - IN_FIRST]);
 }
 
 /* ---- all of it ---- */
@@ -289,25 +304,29 @@ void data_load(void)
         fail("it is missing; tools/convert.py makes it from your own cartridge's ROM");
 
     u8 *bytes = read_version(asset, NULL);
-    u32 american = file_size;
-    bytes = read_version(asset, bytes);
+    for (Language l = 1; l < LANGUAGES && art_at == 0; l++)
+        bytes = read_version(asset, bytes);
     if (art_at == 0)
         bytes = read_version(asset, bytes);
     nshvc_asset_close(asset);
     if (art_at == 0)
         fail("the pictures of the New Game + are missing; make it anew with tools/convert.py");
 
-    u32 read = file_size, both = art_at;
+    const u32 read = file_size;
 
-    file = realloc(bytes, read + both + 2 * ROOMS);
+    file = bytes;
+    for (Language l = 0; l < LANGUAGES; l++)
+        if (l == ENGLISH || version_at[l] != 0)
+            open_version(l);
+    file_size = lay_out_copies(read);
+    file = realloc(bytes, file_size);
     if (file == NULL)
         fail("there is no memory for it");
-    open_version(0, file, american);
     memcpy(&head, file, sizeof head);
-    if (both > american)
-        open_version(1, file + american, both - american);
-    lay_out_copies(read);
-    file_size = read + both + 2 * ROOMS;
+    for (Language l = 0; l < LANGUAGES; l++)
+        if (data_has(l))
+            open_version(l);            /* where they lie now */
+    open_copies();
     routine_names = (const u32le *)(const void *)(versions[0].sets + DATA_SETS);
     routine_count = head.routines;
     file_print = print_of(file, read);

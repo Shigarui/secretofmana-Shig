@@ -10,8 +10,6 @@
 #include "pause/letters.h"
 #include "system/language.h"
 
-#define SAYS(in_english, in_japanese) (japanese ? (in_japanese) : (in_english))
-
 enum { LINE = 16, ONE_LINE = LINE + 2 * WINDOW_CELL };
 enum { HIGH = 208, BACK_WIDE = 72 };           /* it hides the windows of the menu behind it */
 enum { ROWS = 4, ROW = 2 * LINE };              /* games in sight, two lines each */
@@ -55,11 +53,11 @@ int games_beside(int chosen, u16 direction)
     return chosen;
 }
 
-/* The host can play in the other language. */
+/* The host can play in another language. */
 static void turn_names(HostedGame *game)
 {
-    for (int hero = 0; hero < HEROES && game->in_japanese != japanese; hero++)
-        HeroNameTurn(game->shown.members[hero].name, game->shown.members[hero].name, japanese);
+    for (int hero = 0; hero < HEROES; hero++)
+        HeroNameTurn(game->shown.members[hero].name, game->shown.members[hero].name, game->language, language);
 }
 
 void games_look(GamesLook *look, int chosen)
@@ -94,7 +92,8 @@ static void put_game(Canvas *c, const struct ShownGame *shown, Area row)
     int x = line.x;
 
     if (!shown->fits) {
-        canvas_text(c, SAYS("A GAME OF ANOTHER VERSION", "ちがうバージョンのゲーム"), line.x, line.y, line.x + line.w, INK_GREY);
+        canvas_text(c, SAYS("A GAME OF ANOTHER VERSION", "ちがうバージョンのゲーム",
+                            "Partie d'une autre version", "Spiel einer anderen Version"), line.x, line.y, line.x + line.w, INK_GREY);
         return;
     }
     for (int hero = 0; hero < HEROES; hero++) {
@@ -104,25 +103,33 @@ static void put_game(Canvas *c, const struct ShownGame *shown, Area row)
         canvas_text(c, text, x, line.y, line.x + line.w - TAKEN_AT, INK_WHITE);
         x += text_width(text) + APART;
     }
-    snprintf(text, sizeof text, SAYS("%d OF %d", "%d/%d"), shown->game.taken, shown->game.seats);
-    put_to_the_right(c, shown->game.taken < shown->game.seats ? text : SAYS("FULL", "いっぱい"), line, INK_YELLOW);
+    snprintf(text, sizeof text, SAYS("%d OF %d", "%d/%d", "%d/%d", "%d/%d"), shown->game.taken, shown->game.seats);
+    put_to_the_right(c, shown->game.taken < shown->game.seats ? text : SAYS("FULL", "いっぱい", "Complet", "Voll"), line, INK_YELLOW);
     line.y += LINE;
     letters_of_game(data_at(SET_PLACE_NAMES, data.place_name_pointers[game->place % PLACES]), NAME_MOST, text, sizeof text);
     canvas_text(c, text, line.x, line.y, line.x + line.w - LEVEL_AT, INK_GREY);
-    snprintf(text, sizeof text, "%sL %d", !game->plus ? "" : SAYS("GAME +  ", "ゲーム+  "), game->members[0].level + 1);
+    snprintf(text, sizeof text, "%s%s %d", !game->plus ? "" : SAYS("GAME +  ", "ゲーム+  ",
+                                                                   "Jeu +  ", "Spiel +  "), SAYS("L", "L", "N", "L"), game->members[0].level + 1);
     put_to_the_right(c, text, line, INK_GREY);
 }
 
 enum { SAYING_LINES = 3 };
 
-static const char *const reasons[][SAYING_LINES][2] = {             /* English and Japanese */
-    [WHY_FULL] = { { "THIS GAME HAS NO FREE PLACE.", "このゲームはいっぱいです" } },
-    [WHY_OTHER_GAME] = { { "THIS GAME IS ANOTHER VERSION.", "ちがうバージョンのゲームです" },
-                         { "BOTH NEED THE SAME ONE.", "おなじバージョンがひつようです" } },
-    [WHY_CLOSED] = { { "THE HOST HAS ENDED THE GAME.", "ホストがゲームをおわりました" } },
-    [WHY_LOST] = { { "THE HOST DOES NOT ANSWER ANY MORE.", "ホストからへんじがありません" } },
-    [WHY_NO_NETWORK] = { { "THERE IS NO NETWORK HERE NOW.", "ネットワークがありません" } },
-    [WHY_APART] = { { "THE TWO GAMES DID NOT STAY THE SAME.", "ゲームがあわなくなりました" } }
+static const char *const reasons[][SAYING_LINES][LANGUAGES] = {
+    [WHY_FULL] = { { "THIS GAME HAS NO FREE PLACE.", "このゲームはいっぱいです",
+                     "Cette partie est complète.", "In diesem Spiel ist kein Platz frei." } },
+    [WHY_OTHER_GAME] = { { "THIS GAME IS ANOTHER VERSION.", "ちがうバージョンのゲームです",
+                           "Cette partie est une autre version.", "Dieses Spiel ist eine andere Version." },
+                         { "BOTH NEED THE SAME ONE.", "おなじバージョンがひつようです",
+                           "Il faut la même des deux côtés.", "Beide brauchen dieselbe." } },
+    [WHY_CLOSED] = { { "THE HOST HAS ENDED THE GAME.", "ホストがゲームをおわりました",
+                       "L'hôte a terminé la partie.", "Der Host hat das Spiel beendet." } },
+    [WHY_LOST] = { { "THE HOST DOES NOT ANSWER ANY MORE.", "ホストからへんじがありません",
+                     "L'hôte ne répond plus.", "Der Host antwortet nicht mehr." } },
+    [WHY_NO_NETWORK] = { { "THERE IS NO NETWORK HERE NOW.", "ネットワークがありません",
+                           "Il n'y a pas de réseau ici.", "Hier gibt es gerade kein Netzwerk." } },
+    [WHY_APART] = { { "THE TWO GAMES DID NOT STAY THE SAME.", "ゲームがあわなくなりました",
+                      "Les deux jeux ne concordent plus.", "Die beiden Spiele stimmen nicht mehr überein." } }
 };
 
 static void say(const GamesLook *look, const char *lines[SAYING_LINES], char *room, size_t size)
@@ -130,23 +137,28 @@ static void say(const GamesLook *look, const char *lines[SAYING_LINES], char *ro
     switch (look->state) {
     case SESSION_OFF:
         for (int i = 0; i < SAYING_LINES; i++)
-            lines[i] = reasons[look->why][i][japanese];
+            lines[i] = reasons[look->why][i][language];
         break;
     case SESSION_SEARCHES:
-        lines[0] = SAYS("LOOKING FOR GAMES ON THIS NETWORK...", "ネットワークのゲームをさがしています‥");
-        lines[1] = SAYS("WHOEVER HAS ONE CHOOSES “HOST GAME” IN THE PAUSE MENU,", "ポーズメニューの「ホスト」で");
-        lines[2] = SAYS("AND THE OTHERS CAN JOIN IT FROM HERE.", "ほかのひとがさんかできます");
+        lines[0] = SAYS("LOOKING FOR GAMES ON THIS NETWORK...", "ネットワークのゲームをさがしています‥",
+                        "Recherche de parties sur ce réseau...", "Suche nach Spielen in diesem Netzwerk...");
+        lines[1] = SAYS("WHOEVER HAS ONE CHOOSES “HOST GAME” IN THE PAUSE MENU,", "ポーズメニューの「ホスト」で",
+                        "L'hôte choisit “Héberger” dans le menu pause,", "Wer eines hat, wählt “Spiel hosten” im Pausenmenü,");
+        lines[2] = SAYS("AND THE OTHERS CAN JOIN IT FROM HERE.", "ほかのひとがさんかできます",
+                        "et les autres peuvent le rejoindre ici.", "und die anderen steigen von hier aus ein.");
         break;
     case SESSION_JOINS:
-        lines[0] = SAYS("JOINING...", "さんかしています‥");
+        lines[0] = SAYS("JOINING...", "さんかしています‥", "Connexion...", "Verbinde...");
         break;
     case SESSION_TAKES: case SESSION_PLAYS:
-        snprintf(room, size, SAYS("THE GAME IS ON ITS WAY: %d%%", "ゲームをうけとっています: %d%%"), look->percent);
+        snprintf(room, size, SAYS("THE GAME IS ON ITS WAY: %d%%", "ゲームをうけとっています: %d%%",
+                                  "Réception de la partie : %d%%", "Das Spiel wird übertragen: %d%%"), look->percent);
         lines[0] = room;
         break;
     default:
-        lines[0] = SAYS("THE HOST IS CHOOSING A GAME.", "ホストがゲームをえらんでいます");
-        lines[1] = SAYS("YOU WILL BE BACK IN IT WHEN IT GOES ON.", "はじまるとゲームにもどります");
+        lines[0] = SAYS("THE HOST IS CHOOSING A GAME.", "ホストがゲームをえらんでいます", "L'hôte choisit une partie.", "Der Host wählt ein Spiel.");
+        lines[1] = SAYS("YOU WILL BE BACK IN IT WHEN IT GOES ON.", "はじまるとゲームにもどります",
+                        "Vous y reviendrez dès la reprise.", "Sobald es weitergeht, bist Du wieder dabei.");
         break;
     }
 }
@@ -170,7 +182,7 @@ void games_draw(Canvas *c, const GamesLook *look)
     const int first = first_shown(look->chosen);
 
     canvas_clear(c);
-    canvas_page(c, page_window, SAYS("JOIN GAME", "ゲームにさんか"));
+    canvas_page(c, page_window, SAYS("JOIN GAME", "ゲームにさんか", "Rejoindre", "Mitspielen"));
     if (!lists(look->state, look->count))
         put_saying(c, look);
     for (int row = 0; row < ROWS && first + row < look->count; row++) {
@@ -179,5 +191,6 @@ void games_draw(Canvas *c, const GamesLook *look)
             canvas_corners(c, row_box(row));
     }
     canvas_window(c, back_window, look->chosen == GAMES_BACK, true);
-    canvas_text_centred(c, SAYS("BACK", "戻る"), (Area){ back_window.x, back_window.y + WINDOW_CELL, back_window.w, LINE }, INK_WHITE);
+    canvas_text_centred(c, SAYS("BACK", "戻る",
+                                "Retour", "Zurück"), (Area){ back_window.x, back_window.y + WINDOW_CELL, back_window.w, LINE }, INK_WHITE);
 }

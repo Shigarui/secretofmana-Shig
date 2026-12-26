@@ -7,8 +7,8 @@
 
 /* Places in a copy: a mark, the sum, the game from SAVED_FIRST on, and behind it the numbers, a door and the last mark. */
 enum { SAVED_SUM = 1, SAVED_FIRST = 3, SAVED_NUMBER = 695, SAVED_NEWEST = 696, SAVED_DOOR = 697, SAVED_LAST_MARK = 699 };
-/* Behind that is ours, and the original never looks there: a mark, the language the names above are in, those of the other language, and a
-   sum that ties them to these names. */
+/* Behind that is ours, and the original never looks there: a mark, the languages of the names, these as they were typed, and a sum that ties
+   them to the names above. */
 enum { OWN_FIRST = 704, OWN_NAMES = OWN_FIRST + 8, OWN_SUM = OWN_NAMES + HEROES * 12 };
 /* And behind these, of a "New Game +" alone: a mark, what it keeps (plus/plus.h), and a sum of that and the names. */
 enum { PLUS_FIRST = 752, PLUS_KEPT = PLUS_FIRST + 4, PLUS_SUM = 768 };

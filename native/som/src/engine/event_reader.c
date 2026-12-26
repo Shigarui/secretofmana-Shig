@@ -125,12 +125,12 @@ void EventStart(u16 number)
 enum { NEXT, IN_ORDER };
 static KEEP Step turn;                  /* of EventRun */
 
-bool EventCanTurnLanguage(void) { return step_at(&turn) == NEXT && EventLanguageCanTurn(event_pointer); }
+bool EventCanTurnLanguage(Language to) { return step_at(&turn) == NEXT && EventLanguageCanTurn(event_pointer, to); }
 
 /* A page that waits for a button is said once more, in the other language. */
-void EventTurnLanguage(void)
+void EventTurnLanguage(Language to)
 {
-    const u8 *page = EventPageInOther(event_pointer);
+    const u8 *page = EventPageInOther(event_pointer, to);
 
     if (page != NULL) {
         event_pointer = page;

@@ -86,7 +86,8 @@ static void draw_kana(void)
 /* The dots of the line's letters: 12 rows of 8 dots each. */
 static void load_latin(LetterRows letters[LINE_LETTERS_MOST])
 {
-    enum { FIRST_CODE = 0x80, FONT_LETTERS = 83 };
+    enum { FIRST_CODE = 0x80 };
+    const int FONT_LETTERS = latin_letters_end(language) - FIRST_CODE;
 
     for (int i = 0; i < LINE_LETTERS; i++) {
         int letter = text.letters[i] - FIRST_CODE;

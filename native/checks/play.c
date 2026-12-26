@@ -267,7 +267,11 @@ unsigned play_step(void)
         } else if (!strcmp(what, "lift")) {
             side_touch(1, NULL);
         } else if (!strcmp(what, "language")) {
-            side_language(!strcmp(w[1], "japanese"));
+            static const char *const names[] = { "english", "japanese", "french", "german" };
+
+            for (int i = 0; i < 4; i++)
+                if (!strcmp(w[1], names[i]))
+                    side_language(i);
         } else if (!strcmp(what, "quick")) {
             if (!strcmp(w[1], "save"))
                 side_quick_save(w[2]);

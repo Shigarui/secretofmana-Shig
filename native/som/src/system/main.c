@@ -32,7 +32,7 @@ static void hold_in_background(void) { nshvc_background_hold(!session_is_guest()
 /* One step of a game that is played on this machine alone. */
 static void step(const Telling told[PLAYERS])
 {
-    Turn turn = { .seats = { .view_x = (s16)view.x, .view_y = (s16)view.y, .in_japanese = language_wanted() } };
+    Turn turn = { .seats = { .view_x = (s16)view.x, .view_y = (s16)view.y, .language = (u8)language_wanted() } };
 
     memcpy(turn.told, told, sizeof turn.told);
     game_step(&turn, false);

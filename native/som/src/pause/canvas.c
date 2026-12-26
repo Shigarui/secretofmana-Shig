@@ -285,10 +285,10 @@ static void put_letter(Canvas *c, const u16 rows[LETTER_DOWN], int column, int y
 /* All edges first, for a letter's own dots may stand where the next one's edge does. */
 static void put_text(Canvas *c, const char *s, int column, int y, int right, Ink ink)
 {
-    enum { ABOVE = 2, GREY = 0 * 3 + 2, YELLOW = 5 * 3 + 2 };   /* of data.menu_colors */
+    enum { ABOVE = 2, GREY = 0 * 3 + 2 };           /* of data.menu_colors */
     const u32 colours[] = {
         [INK_WHITE] = canvas_colour(0x7FFF), [INK_GREY] = canvas_colour(data.menu_colors[GREY]),
-        [INK_YELLOW] = canvas_colour(data.menu_colors[YELLOW]), [INK_BLUE] = canvas_colour(0x7ECC)
+        [INK_YELLOW] = canvas_colour(0x039F), [INK_BLUE] = canvas_colour(0x7ECC)
     };
     u16 rows[LETTER_DOWN];
 

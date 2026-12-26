@@ -1,7 +1,7 @@
 /* title.c: the opening: its tables as one TitleTables (src/title/title_data.h), its texts, tiles and the packed scenery.
  *
- * Most of it lies in one packed block, which the original unpacks to 7E5000. The numbers below are places in that block. In the
- * Japanese version all that follows the texts lies 11 bytes (hexadecimal) further on. */
+ * Most of it lies in one packed block, which the original unpacks to 7E5000. The numbers below are places in that block. What
+ * follows the texts lies as many bytes further on as another version's block is longer than the American one. */
 #include "convert.h"
 
 enum { TILE = 32 /* bytes of a tile of 16 colours */, SCREEN = 29 * 32 /* tile numbers of a screen */, TEXTS = 0x09F8, LINE = 32 };
@@ -124,28 +124,32 @@ static void add_made(const char *set, Bytes made, size_t count)
 
 void walk_title(const Source *rom)
 {
-    const Bytes unpacked = unpack(VER(0xC7B480, 0xC7B4C0)), second = unpack(0xC7C1C0);
+    enum { AMERICAN = 0x1BE6 };
+    const Bytes unpacked = unpack(VER_EACH(0xC7B480, 0xC7B4C0, 0xC7B480, 0xC7B478));
+    const Bytes second = unpack(VER_EACH(0xC7C1C0, 0xC7C1C0, 0xC9FC00, 0xC7C1C0));
     Bytes letters = unpack(0xDCE800), flyers = { 0 }, sky = { 0 }, picture = { 0 };
 
     (void)rom;
-    if (unpacked.count != (size_t)VER(0x1BE6, 0x1BF7))
+    if (unpacked.count != (size_t)VER_EACH(AMERICAN, 0x1BF7, 0x1C24, 0x1B89))
         stop("C7B480: the block of the opening has %zX bytes", unpacked.count);
     block = (Source){ .data = unpacked.data, .count = unpacked.count };
 
-    add_made("TITLE_TABLES", make_tables(VER(0, 0x11)), 0);
+    add_made("TITLE_TABLES", make_tables((int)unpacked.count - AMERICAN), 0);
     text_lines("TITLE_PROLOGUE", TEXTS);
-    text_lines("TITLE_MAKERS", TEXTS + VER(0x01BE, 0x01B1));
+    text_lines("TITLE_MAKERS", VER_EACH(0x0BB6, 0x0BA9, 0x0BEC, 0x0B5A));
 
     put_bytes(&letters, second.data, second.count);
     add_made("TITLE_LETTERS", letters, 128 * TILE);
+    part(&picture, 0x07C0, 17 * TILE);
+    add_made("TITLE_PICTURE_TILES", picture, 0);
+    if (language_only)
+        return;
     /* the last lines of the two tile maps, which the original uses for the tiles of the flyers: 6 and 3 */
     part(&flyers, 0x0000, 6 * TILE);
     part(&flyers, 0x00C0, 3 * TILE);
     add_made("TITLE_FLYER_TILES", flyers, 0);
     part(&sky, 0x0200, 46 * TILE);
     add_made("TITLE_SKY_TILES", sky, 0);
-    part(&picture, 0x07C0, 17 * TILE);
-    add_made("TITLE_PICTURE_TILES", picture, 0);
     add_made("TITLE_PANEL_TILES", unpack(0xDCF240), 512 * 16);
 
     /* read bit by bit; the end is where the last of the picture's numbers was found to end */

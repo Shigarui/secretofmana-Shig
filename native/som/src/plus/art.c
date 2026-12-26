@@ -20,7 +20,7 @@ static const char *const names[] = {
 #undef PLUS_FIXED
 };
 
-static u8 *american_copy(int part) { return data_copy(false, part, &(u32){ 0 }); }
+static u8 *american_copy(int part) { return data_copy(ENGLISH, part, &(u32){ 0 }); }
 
 /* ---- packs ---- */
 
@@ -44,16 +44,19 @@ const ArtRun *plus_next_run(const char *name, const ArtRun *before)
     return NULL;
 }
 
-/* Puts a run where it belongs. A picture that is the same in both languages is so in the Japanese copy too. */
+/* Puts a run where it belongs. A picture that another version has like the American one is changed there too. */
 static void put_run(const ArtRun *run)
 {
     const u8 *bytes = (const u8 *)(run + 1);
     u32 size;
     u8 *there = american_copy((int)run->part) + run->at;
-    u8 *in_japanese = data_copy(true, (int)run->part, &size);
 
-    if (in_japanese != NULL && run->at + run->bytes <= size + DATA_TABLE_ROOM && memcmp(in_japanese + run->at, there, run->bytes) == 0)
-        memcpy(in_japanese + run->at, bytes, run->bytes);
+    for (Language l = ENGLISH + 1; l < LANGUAGES; l++) {
+        u8 *other = data_copy(l, (int)run->part, &size);
+
+        if (other != NULL && run->at + run->bytes <= size + DATA_TABLE_ROOM && memcmp(other + run->at, there, run->bytes) == 0)
+            memcpy(other + run->at, bytes, run->bytes);
+    }
     memcpy(there, bytes, run->bytes);
 }
 
@@ -102,7 +105,7 @@ static void put_looks(void)
     enum { BYTES = LOOKS * LOOK_TILES * PACKED_TILE };
     u32 offset;
 
-    memcpy(plus_take_room(false, SET_HELD_TILES, BYTES, &offset), own_pack("SECOND_LOOKS"), BYTES);
+    memcpy(plus_take_room(ENGLISH, SET_HELD_TILES, BYTES, &offset), own_pack("SECOND_LOOKS"), BYTES);
     look_tiles = offset / PACKED_TILE;
 }
 
@@ -135,7 +138,7 @@ static void keep_moving_ground(void)
 {
     enum { TILE = 64, TILES = 64 };
     u32 offset;
-    u8 *room = plus_take_room(false, SET_FLIGHT_GROUND, TILES * TILE, &offset);
+    u8 *room = plus_take_room(ENGLISH, SET_FLIGHT_GROUND, TILES * TILE, &offset);
 
     memcpy(room, american_copy(DATA_SET_PART(FLIGHT_GROUND)) + GROUND_TILES_MOVING * TILE, TILES * TILE);
     moving_ground = (u16)offset;

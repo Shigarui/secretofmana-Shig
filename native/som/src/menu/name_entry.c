@@ -22,13 +22,15 @@
 enum { HELP_NAME = 3, SOUND_REFUSED = 3, SOUND_NAME_DONE = 7 };
 enum { MAP_COLUMNS = 32, GRID_ROW = 9, GRID_COLUMN = 3, NAME_ROW = 3, NAME_COLUMN = 9 };
 enum { NAME_LETTERS = 6, TILES_A_LETTER = 4 };
-#define FIRST_LETTER_TILE (japanese ? 0x2050 : 0x2058)
+#define FIRST_LETTER_TILE (language == ENGLISH || language == FRENCH ? 0x2058 : 0x2050)
 
-/* Where the frame can stand, in dots; one letter is 8 wide, a line 16 high. The English table has one line. */
-#define FRAME_LEFT (japanese ? 0x10 : 0x13)
-#define FRAME_FAR_RIGHT (japanese ? 0xD8 : 0xDB)
+/* Where the frame can stand, in dots; one letter is 8 wide, a line 16 high. The Latin tables have one line, the German one with three letters
+   more. */
+#define FRAME_LEFT (japanese ? 0x10 : language == GERMAN ? 0x03 : 0x13)
+#define FRAME_FAR_RIGHT (japanese ? 0xD8 : language == GERMAN ? 0xE3 : 0xDB)
+#define FRAME_RIGHT_END (FRAME_FAR_RIGHT + (japanese ? 8 : 5))
 #define FRAME_TOP (japanese ? 0x48 : 0x60)
-enum { FRAME_RIGHT_END = 0xE0, FRAME_BOTTOM = 0xC8, FRAME_BOTTOM_END = 0xD0 };
+enum { FRAME_BOTTOM = 0xC8, FRAME_BOTTOM_END = 0xD0 };
 enum { GRID_X = 0x10, GRID_Y = 0x48, COLUMN_DOTS = 8, LINE_DOTS = 16 };
 
 /* g.menu_pad_wait: the pads are looked at when it has counted up to 4 */
@@ -157,7 +159,7 @@ static int put_kana_codes(u8 *to, int letter)
     }
 }
 
-/* The English table has two codes for each letter of the screen, the letter's and a blank. */
+/* The Latin tables have two codes for each letter of the screen, the letter's and a blank. */
 static int put_letter_codes(u8 *to, int letter)
 {
     if (japanese)
@@ -215,7 +217,7 @@ static bool name_is_unique(void)
 static u16 picked_letter(void)
 {
     int row = GRID_ROW + (g.menu_frame_y - GRID_Y) / COLUMN_DOTS;
-    int column = GRID_COLUMN + (g.menu_frame_x - GRID_X) / COLUMN_DOTS;
+    int column = (g.menu_frame_x - GRID_X + GRID_COLUMN * COLUMN_DOTS) / COLUMN_DOTS;
 
     return g.menu_tilemap[row * MAP_COLUMNS + column];
 }
@@ -251,7 +253,7 @@ static bool nearest(int from_first, int apart, int last, int *place)
     return true;
 }
 
-/* The American table is a single line, which may be touched from below too: so the finger does not hide it. */
+/* A Latin table is a single line, which may be touched from below too: so the finger does not hide it. */
 bool MenuNameFrameTo(int x, int y)
 {
     enum { MIDDLE_X = 11, MIDDLE_Y = 8, ABOVE = 20, BELOW = 44 };
@@ -370,7 +372,19 @@ void MenuNameDone(void)
 
 /* ---- a keyboard ---- */
 
-/* The frame goes to each letter typed. The capitals lie side by side from the first column on, in the last line. */
+/* The column of a capital: they lie side by side from the first one on, in German with others between them. */
+static int column_of(char key)
+{
+    enum { CAPITAL_A = 0x9B };
+    int column = key - 'A';
+
+    for (int i = column; language == GERMAN && data.name_letter_table[2 * i] != 0; i++)
+        if (data.name_letter_table[2 * i] == CAPITAL_A + (key - 'A'))
+            return i;
+    return column;
+}
+
+/* The frame goes to each letter typed. The capitals are in the last line. */
 void MenuNameObeyTyping(void)
 {
     char key;
@@ -383,7 +397,7 @@ void MenuNameObeyTyping(void)
         } else if (key == ' ') {
             add_letter();
         } else if (key >= 'A' && key <= 'Z') {
-            g.menu_frame_x = (u8)(FRAME_LEFT + (key - 'A') * COLUMN_DOTS);
+            g.menu_frame_x = (u8)(FRAME_LEFT + column_of(key) * COLUMN_DOTS);
             g.menu_frame_y = japanese ? FRAME_BOTTOM : FRAME_TOP;
             NameEntryPlaceFrame(g.menu_frame_x, g.menu_frame_y);
             add_letter();
@@ -450,7 +464,7 @@ static void frame_to_line(int y)
 }
 
 /* C0:3210 again, which goes up in the Japanese version.
-   WHAT IT DOES: Up: the frame goes one line up, from the first round to the last. The English table has a single line. */
+   WHAT IT DOES: Up: the frame goes one line up, from the first round to the last. The Latin tables have a single line. */
 void MenuNameUp(void)
 {
     if (!japanese) {

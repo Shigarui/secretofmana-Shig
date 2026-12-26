@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes lists.c for the converter (tools/convert/lists.h): what src/data/tables.h, src/data/sets.inc, src/video/video.h, the lists
-src/actor/routines_*.inc and tables.csv, links.csv and routines.csv beside this file say, for both versions.
+src/actor/routines_*.inc and tables.csv, links.csv and routines.csv beside this file say, for each version. Of the French
+and the German one only the language is read: the parts src/data/languages.inc names, and the events.
 
     python3 tools/lists.py OUTPUT
 
@@ -20,6 +21,10 @@ NATIVE_SIZES = {'u8': 1, 's8': 1, 'u16le': 2, 's16le': 2, 'u24le': 3, 'u32le': 4
 NEED_A_WALKER = ('DataLink', 'DataWideLink', 'ScreenPlace')
 TABLE_SIZES = {'made': 0, 'u8': 1, 's8': 1, 'u16': 2, 's16': 2, 'u24': 3}
 MOST_SETS = 0xFF
+
+VERSIONS = ('us', 'jp', 'fr', 'de')     # the columns of the tables, in the order of enum SomVersion (tools/convert/som_convert.h)
+LANGUAGE_ONLY = ('fr', 'de')
+EVENT_TABLES, EVENT_SETS = ('event_starts_low', 'event_starts_high'), ('EVENTS_FIRST', 'EVENTS_SECOND')
 
 
 class Stop(Exception):
@@ -71,6 +76,13 @@ def read_sets():
     return names
 
 
+def read_language():
+    """The tables and the sets that are read of a version whose language alone is wanted."""
+    code = plain_code(read_source('data', 'languages.inc'))
+    tables, sets = (re.findall(r'%s\(\s*(\w+)\s*\)' % kind, code) for kind in ('LANGUAGE_TABLE', 'LANGUAGE_SET'))
+    return {*tables, *EVENT_TABLES}, {*sets, *EVENT_SETS}
+
+
 def read_enum(name):
     """The names of an enum of video.h, which count from 0."""
     body = re.search(r'typedef enum %s\s*\{([^}]*)\}' % name, read_source('video', 'video.h'))
@@ -94,14 +106,23 @@ def read_routine_names():
     return names
 
 
-def read_tables(version):
+def read_tables(version, wanted):
+    """An address can have a count of its own behind it, `C77449*60`; `-`: this version has no such table."""
     tables = {}
+    seen = set()
     for row in read_rows('tables.csv'):
         name, kind, count, place = row['name'], row['type'], int(row['count']), row[version]
-        if name in tables:
+        if name in seen:
             raise Stop('tables.csv: %s is there twice' % name)
+        seen.add(name)
         if kind not in TABLE_SIZES or count < 1:
             raise Stop('tables.csv: %s: %s,%d is no form of a table' % (name, kind, count))
+        if place == '-' or name not in wanted:
+            if name not in wanted and place:
+                raise Stop('tables.csv: %s: "%s", but this is not read of the version %s' % (name, place, version))
+            continue
+        place, _, own_count = place.partition('*')
+        count = int(own_count or count)
         if not re.fullmatch(r'' if kind == 'made' else r'[0-9A-F]{6}(\+[0-9A-F]+)?', place):
             raise Stop('tables.csv: %s: "%s" is no address, or it is made and has one' % (name, place))
         block, _, offset = place.partition('+')
@@ -109,11 +130,15 @@ def read_tables(version):
     return tables
 
 
-def read_links(version):
+def read_links(version, wanted):
     tables = {}
     last = None
     for row in read_rows('links.csv'):
         name, place = row['table'], row[version]
+        if name not in wanted:
+            if place:
+                raise Stop('links.csv: %s: "%s", but this is not read of the version %s' % (name, place, version))
+            continue
         if name != last and name in tables:
             raise Stop('links.csv: the rows of %s do not stand together' % name)
         last = name
@@ -145,42 +170,50 @@ def read_routines(version, names):
 
 def write_version(version):
     fields, sets, names = read_fields(), read_sets(), read_routine_names()
-    tables, links, tile_sets = read_tables(version), read_links(version), read_enum('TileSet')
-    routines = read_routines(version, names)
+    whole = version not in LANGUAGE_ONLY
+    wanted, wanted_sets = (fields.keys(), set(sets)) if whole else read_language()
+    if wanted - fields.keys() or wanted_sets - set(sets):
+        raise Stop('languages.inc: not in tables.h or in sets.inc: %s' % ', '.join(sorted(wanted - fields.keys() | wanted_sets - set(sets))))
+    tables, links, tile_sets = read_tables(version, wanted), read_links(version, wanted), read_enum('TileSet')
+    routines = read_routines(version, names) if whole else []
     named = tables.keys() | links.keys()
+    missing = {row['name'] for row in read_rows('tables.csv') if row[version] == '-'}
     for wrong, message in ((tables.keys() & links.keys(), 'in tables.csv and in links.csv'), (named - fields.keys(), 'not in tables.h'),
-                           (fields.keys() - named, 'neither in tables.csv nor in links.csv')):
+                           (wanted - named - missing, 'neither in tables.csv nor in links.csv')):
         if wrong:
-            raise Stop('tables that are %s: %s' % (message, ', '.join(sorted(wrong))))
+            raise Stop('version %s: tables that are %s: %s' % (version, message, ', '.join(sorted(wrong))))
 
     lines, counts = [], []
 
     def write(kind, name, rows):
-        lines.append('static const %s%s_%s[] = {' % (kind, version, name))
-        lines.extend('    %s,' % row for row in rows)
-        lines.append('};')
+        if rows:
+            lines.append('static const %s%s_%s[] = {' % (kind, version, name))
+            lines.extend('    %s,' % row for row in rows)
+            lines.append('};')
         counts.append(len(rows))
 
-    write('ListField ', 'fields', ['{ "%s", %d, %d }' % (name, NATIVE_SIZES.get(kind, 1) * together, kind in NEED_A_WALKER)
+    write('ListField ', 'fields', ['{ "%s", %d, %d, %d }' % (name, NATIVE_SIZES.get(kind, 1) * together, kind in NEED_A_WALKER, name in named)
                                    for name, (kind, together) in fields.items()])
     write('ListTable ', 'tables', ['{ "%s", %d, %d, %s, 0x%X }' % (name, size, count, block if block < 0 else '0x%X' % block, at)
                                    for name, (size, count, block, at) in tables.items()])
     write('ListLink ', 'links', ['{ "%s", "%s", %s }' % (name, into, to if to < 0 else '0x%X' % to)
                                  for name, rows in links.items() for into, to in rows])
     write('ListRoutine ', 'routines', ['{ 0x%X, %d, %d, "%s" }' % (at, size, number, name) for at, ((name, number), size) in routines])
-    for name, entries in (('sets', sets), ('tile_sets', tile_sets), ('routine_names', names)):
+    write('ListSet ', 'sets', ['{ "%s", %d }' % (name, name in wanted_sets) for name in sets])
+    for name, entries in (('tile_sets', tile_sets), ('routine_names', names if whole else [])):
         write('char *const ', name, ['"%s"' % entry for entry in entries])
-    whole = '    { %s,\n      %s }' % (', '.join('%s_%s' % (version, name) for name in (
-        'fields', 'tables', 'links', 'routines', 'sets', 'tile_sets', 'routine_names')), ', '.join(map(str, counts)))
-    return lines, whole
+    entry = '    { %s,\n      %s }' % (', '.join('%s_%s' % (version, name) if count else 'NULL' for name, count in zip((
+        'fields', 'tables', 'links', 'routines', 'sets', 'tile_sets', 'routine_names'), counts)), ', '.join(map(str, counts)))
+    return lines, entry
 
 
 def main(arguments):
     if len(arguments) != 1:
         raise Stop(__doc__.strip())
-    us, jp = write_version('us'), write_version('jp')
-    lines = ['/* Made by tools/lists.py. */', '#include "lists.h"', '', *us[0], *jp[0],
-             'const Lists som_lists[2] = {', us[1] + ',', jp[1] + ',', '};', '']
+    versions = [write_version(version) for version in VERSIONS]
+    lines = ['/* Made by tools/lists.py. */', '#include "lists.h"', '', '#include <stddef.h>', '',
+             *(line for lines, _ in versions for line in lines),
+             'const Lists som_lists[SOM_VERSIONS] = {', *(entry + ',' for _, entry in versions), '};', '']
     with open(arguments[0], 'w', encoding='utf-8') as file:
         file.write('\n'.join(lines))
 

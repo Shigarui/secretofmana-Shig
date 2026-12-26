@@ -301,10 +301,14 @@ static void move_game(u8 *copy, bool loads)
     move16(&m, &g.door_kept);
 }
 
-/* ---- the names in the two languages ---- */
+/* ---- the names in the languages ---- */
 
-static const u8 OWN_MARK[4] = { 'S', 'O', 'M', '1' };
-enum { OWN_LANGUAGE = OWN_FIRST + sizeof OWN_MARK };
+/* A byte behind the mark says which language the names above are in, and in two bits from FIRST_TYPED on for each hero which one his was
+   typed in. When there were English and Japanese alone the mark was the older one, the byte held nothing but the first, and the names behind
+   were those of the other language. */
+static const u8 OWN_MARK[4] = { 'S', 'O', 'M', '2' }, OLD_MARK[4] = { 'S', 'O', 'M', '1' };
+enum { OWN_LANGUAGE = OWN_FIRST + sizeof OWN_MARK, LANGUAGE_BITS = 2, LANGUAGE_MASK = 3, FIRST_TYPED = 2 };
+_Static_assert(LANGUAGES <= LANGUAGE_MASK + 1 && FIRST_TYPED + HEROES * LANGUAGE_BITS <= 8, "the languages of the names have no room in a byte");
 
 /* Of the names, and what stands from one place to another. */
 static u16 sum_with_names(const u8 *copy, int from, int to)
@@ -324,44 +328,62 @@ static void write_own(u8 *copy)
 {
     memset(&copy[OWN_FIRST], 0, OWN_SUM - OWN_FIRST);
     memcpy(&copy[OWN_FIRST], OWN_MARK, sizeof OWN_MARK);
-    copy[OWN_LANGUAGE] = language_of_game();
+    copy[OWN_LANGUAGE] = (u8)language_of_game();
     for (int hero = 0; hero < HEROES; hero++)
-        memcpy(&copy[OWN_NAMES + hero * NAME_CODES], HeroNameTwin(hero), NAME_CODES);
+        copy[OWN_LANGUAGE] |= (u8)(HeroNameTyped(hero, &copy[OWN_NAMES + hero * NAME_CODES]) << (FIRST_TYPED + hero * LANGUAGE_BITS));
     *(u16le *)&copy[OWN_SUM] = own_sum(copy);
 }
 
-static bool has_own(const u8 *copy)
+static bool has_mark(const u8 *copy, const u8 mark[4])
 {
-    return memcmp(&copy[OWN_FIRST], OWN_MARK, sizeof OWN_MARK) == 0 && data_u16(&copy[OWN_SUM]) == own_sum(copy);
+    return memcmp(&copy[OWN_FIRST], mark, sizeof OWN_MARK) == 0 && data_u16(&copy[OWN_SUM]) == own_sum(copy);
 }
 
-/* A save without those comes from a cartridge or from a time before there were two languages. No English name has one of the codes that
-   begin kana. */
-static bool names_japanese(const u8 *copy)
+/* The language of a save without a mark, which comes from a cartridge or from a time before there were two languages. No name of another
+   language has one of the codes that begin kana, and none but a German one its own capitals. */
+static Language language_by_codes(const u8 *copy)
 {
-    enum { KANA_FIRST = 0x60, KANA_LAST = 0x7E };
+    enum { KANA_FIRST = 0x60, KANA_LAST = 0x7E, UMLAUTS_FIRST = 0xD8, UMLAUTS_LAST = 0xDA };
+    Language found = ENGLISH;
 
-    if (has_own(copy))
-        return copy[OWN_LANGUAGE] == 1;
-    for (int i = 0; i < HEROES * NAME_CODES; i++)
-        if (copy[SAVED_FIRST + i] >= KANA_FIRST && copy[SAVED_FIRST + i] <= KANA_LAST)
-            return true;
-    return false;
+    for (int i = 0; i < HEROES * NAME_CODES; i++) {
+        const u8 code = copy[SAVED_FIRST + i];
+
+        if (code >= KANA_FIRST && code <= KANA_LAST)
+            return JAPANESE;
+        if (code >= UMLAUTS_FIRST && code <= UMLAUTS_LAST)
+            found = GERMAN;
+    }
+    return found;
 }
 
-/* A hero's name in the language of now, and in the other one. */
-static void read_name(const u8 *copy, int hero, u8 name[NAME_CODES], u8 twin[NAME_CODES])
+/* A hero's name as it was typed, and in which language; `name` is it in the language of now. */
+static Language read_name(const u8 *copy, int hero, u8 name[NAME_CODES], u8 typed[NAME_CODES])
 {
     const u8 *kept = &copy[SAVED_FIRST + hero * NAME_CODES], *other = &copy[OWN_NAMES + hero * NAME_CODES];
-    bool as_now = names_japanese(copy) == japanese;
-    u8 turned[NAME_CODES];
+    Language in = language_by_codes(copy), typed_in = in;
 
-    if (has_own(copy))
-        memcpy(turned, other, NAME_CODES);
+    memcpy(typed, kept, NAME_CODES);
+    if (has_mark(copy, OWN_MARK)) {
+        in = copy[OWN_LANGUAGE] & LANGUAGE_MASK;
+        typed_in = copy[OWN_LANGUAGE] >> (FIRST_TYPED + hero * LANGUAGE_BITS) & LANGUAGE_MASK;
+        memcpy(typed, other, NAME_CODES);
+    } else if (has_mark(copy, OLD_MARK)) {
+        const Language the_other = copy[OWN_LANGUAGE] == JAPANESE ? ENGLISH : JAPANESE;
+        u8 turned[NAME_CODES];
+
+        in = typed_in = the_other == ENGLISH ? JAPANESE : ENGLISH;
+        HeroNameTurn(kept, turned, in, the_other);
+        if (memcmp(turned, other, NAME_CODES) != 0) {   /* it was not made from this one, so this one was made from it */
+            typed_in = the_other;
+            memcpy(typed, other, NAME_CODES);
+        }
+    }
+    if (in == language)
+        memcpy(name, kept, NAME_CODES);
     else
-        HeroNameTurn(kept, turned, !names_japanese(copy));
-    memcpy(name, as_now ? kept : turned, NAME_CODES);
-    memcpy(twin, as_now ? turned : kept, NAME_CODES);
+        HeroNameTurn(typed, name, typed_in, language);
+    return typed_in;
 }
 
 /* ---- a "New Game +" ---- */
@@ -410,10 +432,10 @@ void save_slot_load(const u8 *copy)
     memcpy(bytes, copy, sizeof bytes);
     move_game(bytes, true);
     for (int hero = 0; hero < HEROES; hero++) {
-        u8 twin[NAME_CODES];
+        u8 typed[NAME_CODES];
+        const Language in = read_name(copy, hero, g.names[hero], typed);
 
-        read_name(copy, hero, g.names[hero], twin);
-        HeroNameTwinSet(hero, twin);
+        HeroNameTypedSet(hero, typed, in);
     }
 }
 
@@ -454,10 +476,10 @@ void save_slot_look(const u8 *copy, SavedGame *shown)
     for (int hero = 0; hero < HEROES; hero++) {
         SavedMember *who = &shown->members[hero];
         const u8 *values = &copy[VALUES + hero * VALUES_SIZE];
-        u8 twin[NAME_CODES];
+        u8 typed[NAME_CODES];
 
         who->in_party = copy[HEADS + hero * HEAD_SIZE] == 1;
-        read_name(copy, hero, who->name, twin);
+        read_name(copy, hero, who->name, typed);
         who->level = values[LEVEL];
         who->hp = data_u16(&values[HIT_POINTS]);
         who->hp_most = data_u16(&values[HIT_POINTS_MOST]);

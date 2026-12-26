@@ -75,8 +75,8 @@ OK, Save, Erase and Back are beside the menu. The game's own pictures of the cro
 for a finger (`menu/touch_help.c`). Only Controller edit shows a controller's buttons, since it is for them: the ring of
 settings has it when the player has a controller, and six entries without it when he has none.
 
-Where a name is entered the American version shows the phone's keyboard at once, which has all of its letters. It hides the table: a tap off the letters
-and the name puts it away. The Japanese version, whose names are mostly kana, shows it only when the name is tapped. Return is OK. How a name is typed on
+Where a name is entered in English, French or German the phone's keyboard is there at once, which has all the letters. It hides the table: a tap off the letters
+and the name puts it away. In Japanese, where names are mostly kana, it comes only when the name is tapped. Return is OK. How a name is typed on
 any keyboard is in [DEPARTURES.md](DEPARTURES.md).
 
 ## Elsewhere

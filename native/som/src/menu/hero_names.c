@@ -3,14 +3,16 @@
 
 #include <string.h>
 
-typedef struct Pair {
-    u8 name[NAME_CODES];                /* as it stood in g.names when `twin` was made: another name since then has no twin yet */
-    u8 twin[NAME_CODES];
-} Pair;
-static KEEP Pair pairs[HEROES];
+typedef struct Typed {
+    u8 name[NAME_CODES];                /* as it stood in g.names when it was made of the typed one: another name since then has been typed itself */
+    u8 typed[NAME_CODES];
+    u8 in;                              /* the Language it was typed in */
+} Typed;
+static KEEP Typed names[HEROES];
 
 enum { NAME_LETTERS = 6, FIRST_CODE = 0x80, PAGE_1 = 0x60, PAGE_LETTERS = 128 };
-enum { LATIN_CAPITAL_A = 0x9B, LATIN_DIGIT_0 = 0xB5 };                          /* English codes */
+enum { LATIN_CAPITAL_A = 0x9B, LATIN_DIGIT_0 = 0xB5 };                          /* the same codes in all Latin fonts */
+enum { UMLAUT_A = 0xD8, UMLAUT_O, UMLAUT_U };                                   /* the German font's own */
 enum { HIRAGANA = 10, KATAKANA = 138, KANA = 80, CAPITAL_A = 90, DIGIT_0 = 128 }; /* places in the Japanese font */
 
 /* The sounds of the kana in the order both alphabets have in the font. A small one changes the vowel of the letter before it: the small
@@ -116,58 +118,69 @@ static void to_kana(const u8 from[NAME_CODES], u8 to[NAME_CODES])
         to[i] = (u8)(FIRST_CODE + CAPITAL_A + from[i] - LATIN_CAPITAL_A);
 }
 
+/* For the fonts without the German capitals. */
+static void to_plain(const u8 from[NAME_CODES], u8 to[NAME_CODES])
+{
+    for (int i = 0; i < NAME_CODES && from[i] != 0; i++)
+        to[i] = (u8)(from[i] == UMLAUT_A ? LATIN_CAPITAL_A : from[i] == UMLAUT_O ? LATIN_CAPITAL_A + 'O' - 'A'
+                     : from[i] == UMLAUT_U ? LATIN_CAPITAL_A + 'U' - 'A' : from[i]);
+}
+
 static bool is_name(const u8 name[NAME_CODES]) { return name[0] != 0 && name[0] != 0xFF; }
 
-void HeroNameTurn(const u8 from[NAME_CODES], u8 to[NAME_CODES], bool to_japanese)
+void HeroNameTurn(const u8 name[NAME_CODES], u8 to[NAME_CODES], Language from_language, Language to_language)
 {
-    u8 turned[NAME_CODES] = { 0 };
+    u8 from[NAME_CODES], turned[NAME_CODES] = { 0 };
 
-    if (!is_name(from))                 /* nobody has named him yet */
+    memcpy(from, name, sizeof from);
+    if (!is_name(from) || from_language == to_language) {       /* nobody has named him yet, or it is right as it is */
         memcpy(turned, from, sizeof turned);
-    else if (to_japanese)
-        to_kana(from, turned);
-    else
+    } else if (from_language == JAPANESE) {
         to_letters(from, turned);
+    } else {
+        to_plain(from, turned);
+        if (to_language == JAPANESE) {
+            memcpy(from, turned, sizeof from);
+            memset(turned, 0, sizeof turned);
+            to_kana(from, turned);
+        }
+    }
     memcpy(to, turned, sizeof turned);
 }
 
-static Pair *pair_of(int hero, bool now_japanese)
+/* Asked between two steps too, so it changes nothing of the game. */
+static Typed typed_now(int hero, Language now)
 {
-    Pair *pair = &pairs[hero];
+    Typed typed = names[hero];
 
-    if (memcmp(pair->name, g.names[hero], NAME_CODES) != 0) {
-        memcpy(pair->name, g.names[hero], NAME_CODES);
-        HeroNameTurn(pair->name, pair->twin, !now_japanese);
+    if (memcmp(typed.name, g.names[hero], NAME_CODES) != 0) {
+        memcpy(typed.name, g.names[hero], NAME_CODES);
+        memcpy(typed.typed, g.names[hero], NAME_CODES);
+        typed.in = (u8)now;
     }
-    return pair;
+    return typed;
 }
 
-void HeroNamesTurn(bool to_japanese)
+void HeroNamesTurn(Language from, Language to)
 {
     for (int hero = 0; hero < HEROES; hero++) {
-        Pair *pair = pair_of(hero, !to_japanese);
-        Pair turned;
-
-        memcpy(turned.name, pair->twin, NAME_CODES);
-        memcpy(turned.twin, pair->name, NAME_CODES);
-        *pair = turned;
-        memcpy(g.names[hero], turned.name, NAME_CODES);
+        names[hero] = typed_now(hero, from);
+        HeroNameTurn(names[hero].typed, g.names[hero], names[hero].in, to);
+        memcpy(names[hero].name, g.names[hero], NAME_CODES);
     }
 }
 
-/* Asked between two steps too, so it changes nothing of the game. */
-const u8 *HeroNameTwin(int hero)
+Language HeroNameTyped(int hero, u8 typed[NAME_CODES])
 {
-    static KEEP_HERE u8 made[HEROES][NAME_CODES];
+    const Typed now = typed_now(hero, language_of_game());
 
-    if (memcmp(pairs[hero].name, g.names[hero], NAME_CODES) == 0)
-        return pairs[hero].twin;
-    HeroNameTurn(g.names[hero], made[hero], !language_of_game());
-    return made[hero];
+    memcpy(typed, now.typed, NAME_CODES);
+    return now.in;
 }
 
-void HeroNameTwinSet(int hero, const u8 twin[NAME_CODES])
+void HeroNameTypedSet(int hero, const u8 typed[NAME_CODES], Language in)
 {
-    memcpy(pairs[hero].name, g.names[hero], NAME_CODES);
-    memcpy(pairs[hero].twin, twin, NAME_CODES);
+    memcpy(names[hero].name, g.names[hero], NAME_CODES);
+    memcpy(names[hero].typed, typed, NAME_CODES);
+    names[hero].in = (u8)in;
 }

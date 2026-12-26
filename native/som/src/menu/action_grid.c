@@ -28,7 +28,7 @@ static void put_letter(int cell, int tile)
  */
 static void MenuDrawChargeLevels(int level)
 {
-    const int FIRST_CELL = japanese ? 218 : 221, FIRST_TILE = japanese ? 0x2100 : 0x2180;
+    const int FIRST_CELL = japanese ? 218 : 221, FIRST_TILE = japanese ? 0x2100 : language == FRENCH ? 0x2184 : 0x2180;
 
     g.menu_choice_count = (u8)(level + 1);
     for (int i = 0; i < g.menu_choice_count; i++)
@@ -121,7 +121,7 @@ static void MenuShowHelpLine(int first_tile, int letters)
  */
 void MenuShowGridHelp(void)
 {
-    MenuShowHelpLine(japanese ? 0x2088 : 0x2090, japanese ? 15 : 29);
+    MenuShowHelpLine(japanese ? 0x2088 : language == FRENCH ? 0x2094 : 0x2090, japanese ? 15 : 29);
 }
 
 /*
@@ -130,5 +130,5 @@ void MenuShowGridHelp(void)
  */
 void MenuShowChargeHelp(void)
 {
-    MenuShowHelpLine(japanese ? 0x20C8 : 0x2108, japanese ? 14 : 29);
+    MenuShowHelpLine(japanese ? 0x20C8 : language == FRENCH ? 0x210C : 0x2108, japanese ? 14 : 29);
 }

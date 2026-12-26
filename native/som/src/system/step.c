@@ -203,7 +203,7 @@ bool game_step(const Turn *turn, bool in_net)
     view.y = turn->seats.view_y;
     plus_data_update();
     if (!on_title())
-        language_update(turn->seats.in_japanese);
+        language_update(turn->seats.language);
     tell(turn);
     if (!is_played(running)) {
         run_parts();

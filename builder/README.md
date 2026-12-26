@@ -26,8 +26,11 @@ installed. Nothing in it is game data.
 |---|---|---|
 | Secret of Mana (USA), ROM of 2 MB | needed: the game | `10a894199a9adc50ff88815fd9853e19` |
 | Seiken Densetsu 2 (Japan), ROM of 2 MB | adds Japanese, which the pause menu switches to while playing, and the pictures the US version censored | `0836745a2275bad48e0f98a7925fe4a2` |
+| Secret of Mana (France) (Rev 1), ROM of 2 MB | adds French | `5e1602019d4e337b9c6a714a6224ba1d` |
+| Secret of Mana (Germany), ROM of 2 MB | adds German | `b57303407986c0d28f2d78f931efc59c` |
 
-The pictures of New Game + are made of these two as well, while the game is built. The finished game needs neither, nor the Builder. There is one game with both languages, no build for each.
+The pictures of New Game + are made of the first two as well, while the game is built. The finished game needs none of the files, nor the Builder. There is one game with all the languages, no build for each. Those who play together over the network
+need games built from the same files.
 
 ## Saved games
 
@@ -89,7 +92,7 @@ The game reads its data from one file, `game.dat`: in a Mac or iPhone app's reso
 on Windows and Linux, in an Android package's assets. It is the same file for every system. The converter that makes it
 (`../native/som/tools/convert`) is C and part of the Builder, so nothing is run and nothing but the
 result is written. It has a part for each file the player provided, one behind the other. `build.sh`
-converts all three files itself and gives the Builder the MD5 of each part: the Builder uses no data
+converts all four files itself and gives the Builder the MD5 of each part: the Builder uses no data
 that differs.
 
 ## Layout
@@ -118,7 +121,7 @@ builder/release.sh --dry-run     # the files and the release's notes, nothing pu
 builder/release.sh               # tag vVERSION at HEAD, which is pushed already, and publish
 ```
 
-It runs on a Mac and builds the rest from there; `build.sh` lists what it needs, both ROMs in
+It runs on a Mac and builds the rest from there; `build.sh` lists what it needs, all four ROMs in
 `references/` among it. Everything is built from the last commit of this repository and of nativeshvc,
 laid out in `build/builder`: changes that are not committed are not in it. `REV=` and `NSHVC_REV=`
 name other commits.

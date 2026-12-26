@@ -17,11 +17,11 @@
 #include "system/state.h"
 #include "system/language.h"
 
-enum { LETTER_G = 0xA1 };                           /* English alone */
-#define LETTER_H (japanese ? 0xE1 : 0xA2)
-#define LETTER_L (japanese ? 0xE5 : 0xA6)
-#define LETTER_M (japanese ? 0xE6 : 0xA7)
-#define LETTER_P (japanese ? 0xE9 : 0xAA)
+/* L and HP, MP; French has N and PV, PM, and German KP. */
+#define LETTER_LEVEL (japanese ? 0xE5 : language == FRENCH ? 0xA8 : 0xA6)
+#define LETTERS_HP ((const u8[LANGUAGES][2]){ { 0xA2, 0xAA }, { 0xE1, 0xE9 }, { 0xAA, 0xB0 }, { 0xA5, 0xAA } }[language])
+#define LETTERS_MP ((const u8[LANGUAGES][2]){ { 0xA7, 0xAA }, { 0xE6, 0xE9 }, { 0xAA, 0xA7 }, { 0xA7, 0xAA } }[language])
+#define LETTER_MONEY (language == FRENCH ? 0xAA : 0xA1)     /* G, and P for PO */
 enum { HELP_START_LIST = 0, HELP_SLOT = 1, HELP_NONE = 0xFF };
 enum { MAP_COLUMNS = 32, MEMBER_LINES = 9 };
 
@@ -81,7 +81,7 @@ static void put_mp_numbers(MenuText *text, const SavedMember *who)
  */
 static void put_member_level(MenuText *text, const SavedMember *who)
 {
-    TextPutCode(text, LETTER_L);
+    TextPutCode(text, LETTER_LEVEL);
     TextPutTwoBlanks(text);
     put_level(text, who);
 }
@@ -93,8 +93,8 @@ static void put_member_level(MenuText *text, const SavedMember *who)
  */
 static void put_member_hp(MenuText *text, const SavedMember *who)
 {
-    TextPutCode(text, LETTER_H);
-    TextPutCode(text, LETTER_P);
+    TextPutCode(text, LETTERS_HP[0]);
+    TextPutCode(text, LETTERS_HP[1]);
     if (japanese)
         TextPutBlank(text);
     else
@@ -108,8 +108,8 @@ static void put_member_hp(MenuText *text, const SavedMember *who)
  */
 static void put_member_mp(MenuText *text, const SavedMember *who)
 {
-    TextPutCode(text, LETTER_M);
-    TextPutCode(text, LETTER_P);
+    TextPutCode(text, LETTERS_MP[0]);
+    TextPutCode(text, LETTERS_MP[1]);
     if (japanese) {
         TextPutTwoBlanks(text);
     } else {
@@ -190,7 +190,7 @@ static void put_money(MenuText *text, int slot)
     }
     TextPutLongNumber(text, save_slot(slot)->money);
     if (!japanese)
-        TextPutCode(text, LETTER_G);
+        TextPutCode(text, LETTER_MONEY);
 }
 
 /*
@@ -211,7 +211,7 @@ static void put_mana(MenuText *text, int slot)
  */
 static void put_first_name(MenuText *text, int slot)
 {
-    enum { WORD_LETTERS = 5 };
+    const int WORD_LETTERS = language == FRENCH ? 4 : 5;
 
     TextPutColumn(text, 5);
     if (save_slot_good(slot)) {
@@ -232,7 +232,7 @@ static void put_first_level(MenuText *text, int slot)
     if (!save_slot_good(slot))
         return;
     TextPutBlank(text);
-    TextPutCode(text, LETTER_L);
+    TextPutCode(text, LETTER_LEVEL);
     put_level(text, &save_slot(slot)->members[0]);
 }
 

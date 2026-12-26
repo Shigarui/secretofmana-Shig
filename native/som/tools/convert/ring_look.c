@@ -8,10 +8,18 @@ enum {
     PRICES = 75, TEXT_END = 0
 };
 
-/* The shopkeeper's texts in bank D9 for US and JP, in the order of enum ShopText (src/menu/shop.h); the end of the last behind. */
-static const Place text_places[][2] = {
-    { 0xD9FE20, 0xD9FE20 }, { 0xD9FE2D, 0xD9FE2B }, { 0xD9FE49, 0xD9FE39 }, { 0xD9FE65, 0xD9FE4A }, { 0xD9FE7E, 0xD9FE59 },
-    { 0xD9FE96, 0xD9FE6C }, { 0xD9FEB5, 0xD9FE78 }, { 0xD9FED1, 0xD9FE8C }, { 0xD9FEEC, 0xD9FE9F }, { 0xD9FEF4, 0xD9FEAC },
+/* The shopkeeper's texts in bank D9 for each version, in the order of enum ShopText (src/menu/shop.h); the end of the last behind. */
+static const Place text_places[][SOM_VERSIONS] = {
+    { 0xD9FE20, 0xD9FE20, 0xD9FEB4, 0xD9FEB4 },
+    { 0xD9FE2D, 0xD9FE2B, 0xD9FEBE, 0xD9FEC1 },
+    { 0xD9FE49, 0xD9FE39, 0xD9FED8, 0xD9FED9 },
+    { 0xD9FE65, 0xD9FE4A, 0xD9FEF1, 0xD9FEED },
+    { 0xD9FE7E, 0xD9FE59, 0xD9FF0D, 0xD9FF07 },
+    { 0xD9FE96, 0xD9FE6C, 0xD9FF27, 0xD9FF14 },
+    { 0xD9FEB5, 0xD9FE78, 0xD9FF46, 0xD9FF2C },
+    { 0xD9FED1, 0xD9FE8C, 0xD9FF63, 0xD9FF49 },
+    { 0xD9FEEC, 0xD9FE9F, 0xD9FF82, 0xD9FF5D },
+    { 0xD9FEF4, 0xD9FEAC, 0xD9FF8F, 0xD9FF63 },
 };
 
 static void goods_list(const Source *rom, Part *s, Place at)
@@ -66,7 +74,7 @@ static void texts(const Source *rom)
     Part *table = out_table("shop_texts", 0);
 
     for (int i = 0; i < last; i++) {
-        Place at = text_places[i][converting_jp], following = text_places[i + 1][converting_jp];
+        Place at = text_places[i][converting], following = text_places[i + 1][converting];
 
         add_link(table, at, "SHOP_TEXTS");
         while (u8_at(rom, at) != TEXT_END)
@@ -74,12 +82,14 @@ static void texts(const Source *rom)
         if (at + 1 != following)
             stop("%06llX: the text does not end at %06llX", (unsigned long long)at, (unsigned long long)following);
     }
-    set_stretch(out_set("SHOP_TEXTS", NULL), text_places[0][converting_jp], text_places[last][converting_jp]);
+    set_stretch(out_set("SHOP_TEXTS", NULL), text_places[0][converting], text_places[last][converting]);
 }
 
 void walk_ring_look(const Source *rom)
 {
+    texts(rom);
+    if (language_only)
+        return;
     goods(rom);
     kinds(rom);
-    texts(rom);
 }

@@ -56,12 +56,22 @@ typedef struct Look {
 
 /* ---- what is to be seen ---- */
 
-static const char *const words[TOUCH_PIECES][2] = {           /* English, Japanese */
-    [TOUCH_JOIN] = { "JOIN", "入る" }, [TOUCH_BACK] = { "BACK", "戻る" }, [TOUCH_RUN] = { "DASH", "ダッシュ" },
-    [TOUCH_RING] = { "MENU", "リング" }, [TOUCH_ALL] = { "ALL", "みんな" }, [TOUCH_DONE] = { "OK", "OK" }, [TOUCH_ERASE] = { "ERASE", "けす" },
-    [TOUCH_QUICK] = { "QUICK", "すぐに" }, [TOUCH_BAG] = { "ITEMS", "アイテム" }, [TOUCH_BLOCK] = { "BLOCK", "ふせぐ" },
-    [TOUCH_STATUS] = { "STATUS", "ステータス" }, [TOUCH_SET_SECOND] = { "2ND", "2つめ" },
-    [TOUCH_RISE] = { "RISE", "上へ" }, [TOUCH_SINK] = { "SINK", "下へ" }, [TOUCH_MAP] = { "MAP", "ちず" }
+static const char *const words[TOUCH_PIECES][LANGUAGES] = {
+    [TOUCH_JOIN] = { "JOIN", "入る", "Entrer", "Dabei" },
+    [TOUCH_BACK] = { "BACK", "戻る", "Retour", "Zurück" },
+    [TOUCH_RUN] = { "DASH", "ダッシュ", "Foncer", "Rennen" },
+    [TOUCH_RING] = { "MENU", "リング", "Icônes", "Ring" },
+    [TOUCH_ALL] = { "ALL", "みんな", "Tous", "Alle" },
+    [TOUCH_DONE] = { "OK", "OK", "OK", "OK" },
+    [TOUCH_ERASE] = { "ERASE", "けす", "Effacer", "Löschen" },
+    [TOUCH_QUICK] = { "QUICK", "すぐに", "Vite", "Schnell" },
+    [TOUCH_BAG] = { "ITEMS", "アイテム", "Objets", "Dinge" },
+    [TOUCH_BLOCK] = { "BLOCK", "ふせぐ", "Parer", "Blocken" },
+    [TOUCH_STATUS] = { "STATUS", "ステータス", "Statut", "Status" },
+    [TOUCH_SET_SECOND] = { "2ND", "2つめ", "2e", "2." },
+    [TOUCH_RISE] = { "RISE", "上へ", "Monter", "Hoch" },
+    [TOUCH_SINK] = { "SINK", "下へ", "Baisser", "Runter" },
+    [TOUCH_MAP] = { "MAP", "ちず", "Carte", "Karte" }
 };
 
 static const char *const arrows[TOUCH_PIECES] = {
@@ -158,7 +168,7 @@ static void look_at_piece(const TouchOffers *o, const TouchLayout *l, TouchPiece
     look->ready = touch_ready(o, piece);
     look->weapon = NO_ICON;
     look->arrow = arrows[piece];
-    look->word = o->word[piece] != NULL ? o->word[piece] : words[piece][japanese];
+    look->word = o->word[piece] != NULL ? o->word[piece] : words[piece][language];
     switch (piece) {
     case TOUCH_ACT:
         look_at_act(o, look);

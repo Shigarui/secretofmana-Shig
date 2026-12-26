@@ -13,6 +13,7 @@
 #define SOM_DATA_H
 
 #include "data/tables.h"
+#include "system/language.h"
 
 /* The sets, one line each in data/sets.inc: DATA_SET(NAME), with what it holds. The owner of the format adds its line. */
 typedef enum DataSet {
@@ -31,16 +32,16 @@ typedef struct DataWideLink { u24le offset; u8 set; } DataWideLink;
 
 void data_load(void);                               /* once, before anything else; ends the run with a message when it cannot */
 
-/* The parts of data/languages.inc are the American version's until told otherwise. Pointers to the other language's stay good. */
-bool data_has_japanese(void);
-void data_use_japanese(bool japanese_texts);        /* system/language.c alone */
-const u8 *data_of_version(bool the_japanese, DataSet set, u16 offset);  /* a place in a set of one of the two, whatever the language */
-const u8 *data_event(bool the_japanese, int number);        /* the first order of an event, the same way */
+/* The parts of data/languages.inc are the American version's until told otherwise. Pointers to another language's stay good. */
+bool data_has(Language l);                          /* English always */
+void data_use_language(Language l);                 /* system/language.c alone */
+const u8 *data_of_version(Language l, DataSet set, u16 offset);         /* a place in a set of one version, whatever the language is */
+const u8 *data_event(Language l, int number);       /* the first order of an event, the same way */
 /* the title's picture is the Japanese one, which the American cartridge has cut at top and bottom */
 bool data_full_title(void);
 const u8 *data_art(u32 *packs);                     /* the pictures of a "New Game +", and how many packs (plus/art.c) */
 
-/* ---- the copies of both versions, for a "New Game +": plus/plus_data.c alone ---- */
+/* ---- the copies of all versions, for a "New Game +": plus/plus_data.c alone ---- */
 enum { DATA_TABLES = sizeof(DataTables) / sizeof(const void *) };
 #define DATA_TABLE_PART(name) ((int)(offsetof(DataTables, name) / sizeof(const void *)))        /* the parts: the tables, then the sets */
 #define DATA_SET_PART(name) (DATA_TABLES + SET_##name)
@@ -51,8 +52,8 @@ static inline u32 data_room(int part)
     return part < DATA_TABLES ? DATA_TABLE_ROOM : part == DATA_SET_PART(EVENTS_SECOND) ? DATA_EVENT_ROOM : DATA_SET_ROOM;
 }
 /* One of a copy's parts, and how long it was before anything was added; behind that there is so much room for more.
-   NULL: there is no such version. */
-u8 *data_copy(bool the_japanese, int part, u32 *size);
+   NULL: there is no such version, or it has no such part, as the French and the German one have the language alone. */
+u8 *data_copy(Language l, int part, u32 *size);
 void data_use_copies(bool copies);                  /* what is read from now on. The pointers into either stay good */
 
 const u8 *data_at(DataSet set, u16 offset);         /* a place in a set; NULL for NO_LINK. It stays good for the whole run */

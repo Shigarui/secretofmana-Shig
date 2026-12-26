@@ -15,7 +15,7 @@ they come and go while he plays on.
   count as well. When a third member joins the party, there is room for a third player.
 - **Who joins** plays the first member that nobody plays. A small 1, 2 or 3 at the icons at the bottom says who plays whom, and a line tells who came or left.
 - **The kind of game is the host's.** Who joins has nothing to choose: he gets the host's game as it runs, a "New Game" or a "New Game +", whatever he has played or saved
-  himself. The host's language holds for all, also when he changes it while they play, so it is not in a guest's pause menu. Each player has his own quick menu and second weapon.
+  himself. The host's language holds for all, also when he changes it while they play, so it is not in a guest's pause menu; who leaves has his own again. Each player has his own quick menu and second weapon.
 - **Changing heroes** is as in the original: Select goes to a member the computer plays. With three players there is none; one has to
   drop out first.
 - **Dropping out** (Start, or by touch "Watch" in the pause menu) is not leaving: the machine stays in the game and sees what the first player sees, and
@@ -30,7 +30,7 @@ they come and go while he plays on.
 - **A machine that goes silent** is out after 4 seconds, and its hero is the computer's; it can join again. A host that goes silent for 6 seconds ends the
   game for the others.
 
-Both have to have the same version of the program and of the cartridge; the systems can differ. macOS and iOS ask once whether the game may use the
+All have to have the same version of the program, built from the same ROMs: a game with French in it and one without do not find together. The systems can differ. macOS and iOS ask once whether the game may use the
 local network, Windows asks its host once in the firewall's window.
 
 ## One picture for all

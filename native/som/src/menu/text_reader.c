@@ -88,20 +88,21 @@ static bool put_kana(u8 code, const u8 **at)
     return put_run(at);
 }
 
-/* ---- English ---- */
+/* ---- the Latin letters ---- */
 
 /* 0x80 to 0xD2 are letters, 0x60 to 0x7E and 0xD3 to 0xFF two each. The two stretches have entries in common: 0x70 to 0x7E are
-   the same pairs as 0xD3 to 0xE1. */
+   the same pairs as 0xD3 to 0xE1. The fonts with accents have more letters, and the pairs begin behind them. */
 static bool put_latin(u8 code, const u8 **at)
 {
-    enum { FIRST_PAIR = 0x60, FIRST_LETTER = 0x80, LAST_LETTER = 0xD2, UPPER_PAIRS = 0xC3 };
+    enum { FIRST_PAIR = 0x60, FIRST_LETTER = 0x80, LOWER_PAIRS = 0x10 };
+    const int letters_end = latin_letters_end(language);
     u16 pair;
 
-    if (code >= FIRST_LETTER && code <= LAST_LETTER)
+    if (code >= FIRST_LETTER && code < letters_end)
         return put_letter(code, at);
     if (code < FIRST_PAIR)
         TextFail("no letters have the code", code);
-    pair = data.letter_pairs[code < FIRST_LETTER ? code - FIRST_PAIR : code - UPPER_PAIRS];
+    pair = data.letter_pairs[code < FIRST_LETTER ? code - FIRST_PAIR : code - letters_end + LOWER_PAIRS];
     return put_letter((u8)pair, at) || put_letter((u8)(pair >> 8), at);
 }
 

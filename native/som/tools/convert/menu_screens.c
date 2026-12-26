@@ -1,7 +1,7 @@
 /* menu_screens.c: the letters of the staff roll: SET_STAFF_ROLL_LETTERS. */
 #include "convert.h"
 
-#define LETTERS ((Place)0xC7C1C0)               /* packed, at the same place in both versions */
+#define LETTERS VER_EACH(0xC7C1C0, 0xC7C1C0, 0xC9FC00, 0xC7C1C0)       /* packed */
 enum { LETTERS_BYTES = 64 * 16 };               /* tiles of 4 colours */
 
 void walk_menu_screens(const Source *rom)

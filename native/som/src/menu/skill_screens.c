@@ -205,7 +205,7 @@ static void MenuShowWeaponData(void)
     if (MenuWeaponIsOwned(kind)) {
         TextPutBlank(&text);
         put_menu_text(&text, data.menu_words[MENU_WORD_TYPE]);
-        TextPutColumn(&text, japanese ? 7 : 4);
+        TextPutColumn(&text, japanese ? 7 : language == GERMAN ? 5 : 4);
         put_menu_text(&text, data.weapon_kind_names[kind]);
         TextPutLineEnd(&text);
 

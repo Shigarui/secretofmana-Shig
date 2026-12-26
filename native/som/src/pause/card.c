@@ -7,8 +7,6 @@
 #include "pause/letters.h"
 #include "system/language.h"
 
-#define SAYS(in_english, in_japanese) (japanese ? (in_japanese) : (in_english))
-
 enum { LINE = 16 };
 
 static const Area party_window = { 0, 8, 168, 160 };
@@ -41,11 +39,11 @@ static void put_member(Canvas *c, int hero, const SavedMember *m)
     letters_of_game(m->name, sizeof m->name, name, sizeof name);
     snprintf(level, sizeof level, "%d", m->level + 1);
     canvas_text(c, name, NAME, y, LEVEL, INK_WHITE);
-    canvas_text(c, "L", LEVEL, y, RIGHT, INK_WHITE);
+    canvas_text(c, SAYS("L", "L", "N", "L"), LEVEL, y, RIGHT, INK_WHITE);
     canvas_text(c, level, RIGHT - text_width(level), y, RIGHT, INK_WHITE);
-    put_points(c, "HP", m->hp, m->hp_most, y + LINE);
+    put_points(c, SAYS("HP", "HP", "PV", "KP"), m->hp, m->hp_most, y + LINE);
     if (hero != 0)                              /* the first one has no magic */
-        put_points(c, "MP", m->mp, m->mp_most, y + 2 * LINE);
+        put_points(c, SAYS("MP", "MP", "PM", "MP"), m->mp, m->mp_most, y + 2 * LINE);
 }
 
 /* ---- the windows at the right ---- */
@@ -67,28 +65,38 @@ static void put_values(Canvas *c, const SavedGame *game)
     char place[NAME_MOST * 3 + 1], money[16], number[8], mana[8];
 
     letters_of_game(data_at(SET_PLACE_NAMES, data.place_name_pointers[game->place % PLACES]), NAME_MOST, place, sizeof place);
-    snprintf(money, sizeof money, japanese ? "%uルク" : "%uGP", (unsigned)game->money);
+    snprintf(money, sizeof money, SAYS("%uGP", "%uルク", "%uPO", "%uGM"), (unsigned)game->money);
     snprintf(number, sizeof number, "%d", game->number);
     snprintf(mana, sizeof mana, "%d", game->mana);
-    put_value(c, 8, 2, SAYS("SAVE  POINT", "セーブポイント"), place, false);
-    put_value(c, 56, 2, SAYS("MONEY", "おかね"), money, true);
-    put_value(c, 104, 1, SAYS("COUNTER", "セーブ回"), number, true);
-    put_value(c, 136, 1, SAYS("MANA POWER", "マナエネルギー"), mana, true);
+    put_value(c, 8, 2, SAYS("SAVE  POINT", "セーブポイント", "PT. SAUV.", "Speicherpunkt"), place, false);
+    put_value(c, 56, 2, SAYS("MONEY", "おかね", "ARGENT", "Kontostand"), money, true);
+    put_value(c, 104, 1, SAYS("COUNTER", "セーブ回", "COMPTOIR", "Nummer"), number, true);
+    put_value(c, 136, 1, SAYS("MANA POWER", "マナエネルギー", "FORCE MANA", "Mana Kraft"), mana, true);
 }
 
 /* ---- the question ---- */
 
-static const char *const words[][2][2] = {                         /* lines, English and Japanese */
-    [CARD_SAVE_OVER] = { { "SAVE OVER THIS QUICK SAVE?", "クイックセーブをしますか?" },
-                         { "IT WILL BE ERASED.", "このふるいデータはきえます" } },
-    [CARD_LOAD] = { { "LOAD THIS QUICK SAVE?", "このクイックセーブをロードしますか?" },
-                    { "ANYTHING NOT SAVED WILL BE LOST.", "セーブしていないデータはきえます" } },
-    [CARD_SAVED] = { { "QUICK SAVE DONE.", "クイックセーブしました" } },
-    [CARD_NOT_SAVED] = { { "THE QUICK SAVE COULD NOT BE WRITTEN.", "クイックセーブできませんでした" } },
-    [CARD_FOREIGN] = { { "ANOTHER VERSION OF THE GAME MADE THIS.", "ちがうバージョンのデータです" },
-                       { "IT CANNOT BE LOADED HERE.", "ロードできません" } },
-    [CARD_NOT_LOADED] = { { "THE QUICK SAVE COULD NOT BE READ.", "ロードできませんでした" } },
-    [CARD_NO_NETWORK] = { { "THERE IS NO NETWORK HERE NOW.", "ネットワークがありません" } }
+static const char *const words[][2][LANGUAGES] = {                 /* lines */
+    [CARD_SAVE_OVER] = { { "SAVE OVER THIS QUICK SAVE?", "クイックセーブをしますか?",
+                           "Remplacer cette sauvegarde rapide ?", "Diesen Spielstand überschreiben?" },
+                         { "IT WILL BE ERASED.", "このふるいデータはきえます",
+                           "Elle sera effacée.", "Er wird dabei gelöscht." } },
+    [CARD_LOAD] = { { "LOAD THIS QUICK SAVE?", "このクイックセーブをロードしますか?",
+                      "Charger cette sauvegarde rapide ?", "Diesen Spielstand laden?" },
+                    { "ANYTHING NOT SAVED WILL BE LOST.", "セーブしていないデータはきえます",
+                      "Ce qui n'est pas sauvé sera perdu.", "Nicht Gespeichertes geht verloren." } },
+    [CARD_SAVED] = { { "QUICK SAVE DONE.", "クイックセーブしました",
+                       "Sauvegarde rapide effectuée.", "Schnell gespeichert." } },
+    [CARD_NOT_SAVED] = { { "THE QUICK SAVE COULD NOT BE WRITTEN.", "クイックセーブできませんでした",
+                           "La sauvegarde rapide a échoué.", "Das Speichern ist fehlgeschlagen." } },
+    [CARD_FOREIGN] = { { "ANOTHER VERSION OF THE GAME MADE THIS.", "ちがうバージョンのデータです",
+                         "Elle vient d'une autre version du jeu.", "Er stammt aus einer anderen Version." },
+                       { "IT CANNOT BE LOADED HERE.", "ロードできません",
+                         "Impossible de la charger ici.", "Er kann hier nicht geladen werden." } },
+    [CARD_NOT_LOADED] = { { "THE QUICK SAVE COULD NOT BE READ.", "ロードできませんでした",
+                            "Sauvegarde rapide illisible.", "Der Spielstand ist nicht lesbar." } },
+    [CARD_NO_NETWORK] = { { "THERE IS NO NETWORK HERE NOW.", "ネットワークがありません",
+                            "Il n'y a pas de réseau ici.", "Hier gibt es gerade kein Netzwerk." } }
 };
 
 enum { ANSWER_WIDE = 40, ANSWERS_RIGHT = SCREEN_ACROSS - WINDOW_CELL };
@@ -129,10 +137,10 @@ static void put_question(Canvas *c, Card card, CardAnswer chosen)
 
     canvas_window(c, question_window, false, true);         /* no gaps: the game may show its gauges behind it */
     for (int i = 0; i < lines; i++)
-        canvas_text(c, words[card][i][japanese], ASIDE, y + i * LINE, SCREEN_ACROSS, INK_WHITE);
+        canvas_text(c, words[card][i][language], ASIDE, y + i * LINE, SCREEN_ACROSS, INK_WHITE);
     if (card_asks(card)) {
-        put_answer(c, SAYS("YES", "はい"), answer_box(ANSWER_YES, false), chosen == ANSWER_YES);
-        put_answer(c, SAYS("NO", "いいえ"), answer_box(ANSWER_NO, false), chosen == ANSWER_NO);
+        put_answer(c, SAYS("YES", "はい", "Oui", "Ja"), answer_box(ANSWER_YES, false), chosen == ANSWER_YES);
+        put_answer(c, SAYS("NO", "いいえ", "Non", "Nein"), answer_box(ANSWER_NO, false), chosen == ANSWER_NO);
     } else {
         put_answer(c, "OK", answer_box(ANSWER_YES, true), true);
     }

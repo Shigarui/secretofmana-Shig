@@ -27,12 +27,12 @@ static bool waits;                      /* the game waits for a player who choos
 static void line_of(int player, char *line)
 {
     int controller = controls_controller(player);
-    const char *name = controller >= 0 ? nshvc_controller_name((u32)controller) : japanese ? "キーボード" : "KEYBOARD";
+    const char *name = controller >= 0 ? nshvc_controller_name((u32)controller) : SAYS("KEYBOARD", "キーボード", "Clavier", "Tastatur");
 
     line[0] = 0;
     if (controller >= 0 || (player == 0 && !touch_shown()))
-        snprintf(line, TEXT_SIZE, japanese ? "%d: %.32s" : "PLAYER %d: %.32s", player + 1,
-            *name != 0 ? name : japanese ? "コントローラー" : "CONTROLLER");
+        snprintf(line, TEXT_SIZE, SAYS("PLAYER %d: %.32s", "%d: %.32s", "Joueur %d : %.32s", "Spieler %d: %.32s"), player + 1,
+            *name != 0 ? name : SAYS("CONTROLLER", "コントローラー", "Manette", "Controller"));
 }
 
 /* Somebody of another machine has come into the game or left it, or this one's player has got his place. */
@@ -45,9 +45,10 @@ static void look_who_came(void)
     for (int player = 0; player < PLAYERS; player++) {
         const int now = session_machine_of(player);
         const bool here = run && player == player_here();
-        const char *says = here && guest ? (japanese ? "あなたはプレイヤー%d" : "YOU ARE PLAYER %d.")
-                           : now != OWN_MACHINE ? (japanese ? "プレイヤー%dがきました" : "PLAYER %d HAS JOINED.")
-                           : (japanese ? "プレイヤー%dがぬけました" : "PLAYER %d HAS LEFT.");
+        const char *says = here && guest ? SAYS("YOU ARE PLAYER %d.", "あなたはプレイヤー%d", "Vous êtes le joueur %d.", "Du bist Spieler %d.")
+                           : now != OWN_MACHINE ? SAYS("PLAYER %d HAS JOINED.", "プレイヤー%dがきました",
+                                                       "Le joueur %d a rejoint la partie.", "Spieler %d ist dabei.")
+                           : SAYS("PLAYER %d HAS LEFT.", "プレイヤー%dがぬけました", "Le joueur %d est parti.", "Spieler %d ist gegangen.");
 
         if (now == before[player])
             continue;
@@ -73,16 +74,17 @@ static void look_for_whom_it_waits(void)
     waits = now >= 0;
     lines[WAITING_FOR][0] = 0;
     if (waits)
-        snprintf(lines[WAITING_FOR], TEXT_SIZE, japanese ? "プレイヤー%dがえらんでいます" : "PLAYER %d IS CHOOSING.", now + 1);
+        snprintf(lines[WAITING_FOR], TEXT_SIZE, SAYS("PLAYER %d IS CHOOSING.", "プレイヤー%dがえらんでいます",
+                                                     "Le joueur %d choisit.", "Spieler %d wählt gerade."), now + 1);
     changed = true;
 }
 
 void notice_update(void)
 {
-    static bool in_japanese;
-    bool same_news = japanese != in_japanese;           /* only its words are others now */
+    static Language said_in;
+    bool same_news = language != said_in;           /* only its words are others now */
 
-    in_japanese = japanese;
+    said_in = language;
     if (updates < NOT_IN_THE_FIRST)
         updates++;
     if (left > 0 && --left == 0)

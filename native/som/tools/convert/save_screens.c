@@ -5,27 +5,27 @@
 
 /* The pieces the code names by itself, in the order of BattleText (menu/battle_messages.h). In the Japanese version a spell's
    level and "reaches level" begin with the same text. */
-static const Place text_pieces[][2] = {
-    { 0xC06251, 0xC06308 },     /* LEVEL_OF_SPELL */
-    { 0xC06256, 0xC06308 },     /* REACHES_LEVEL */
-    { 0xC06263, 0xC0630D },     /* LEVEL_END */
-    { 0xC06265, 0xC06312 },     /* WEAPON_SKILL_UP */
-    { 0xC06279, 0xC06320 },     /* MAGIC_SKILL_UP */
-    { 0xC0628C, 0xC0632D },     /* HP */
-    { 0xC06290, 0xC06331 },     /* MP */
-    { 0xC06294, 0xC06335 },     /* MONEY_INSIDE */
-    { 0xC062A0, 0xC0633E },     /* THING_FOUND */
-    { 0xC062A3, 0xC06348 },     /* MAGIC_REPELLED */
-    { 0xC062B7, 0xC06354 },     /* GETS_WHACKED */
-    { 0xC062C6, 0xC0635E },     /* THING_NO_ROOM */
-    { 0xC062D2, 0xC06366 },     /* EXPERIENCE */
-    { 0xC062D7, 0xC0636B },     /* MONEY_TOTAL */
-    { 0xC062E2, 0xC06374 },     /* RECOVERY_FAILED */
-    { 0xC062F3, 0xC0637F },     /* MAGIC_FADED */
-    { 0xC06303, 0xC06389 },     /* STILL_ALIVE */
-    { 0xC06310, 0xC06394 },     /* NO_WALL_UNDO */
-    { 0xC0637D, 0xC063FA },     /* WINDOW_OPEN */
-    { 0xC0637F, 0xC063FC },     /* WINDOW_CLOSE */
+static const Place text_pieces[][SOM_VERSIONS] = {
+    { 0xC06251, 0xC06308, 0xC06218, 0xC061AF },     /* LEVEL_OF_SPELL */
+    { 0xC06256, 0xC06308, 0xC0621D, 0xC061B4 },     /* REACHES_LEVEL */
+    { 0xC06263, 0xC0630D, 0xC0622D, 0xC061BE },     /* LEVEL_END */
+    { 0xC06265, 0xC06312, 0xC0622F, 0xC061BF },     /* WEAPON_SKILL_UP */
+    { 0xC06279, 0xC06320, 0xC06245, 0xC061CE },     /* MAGIC_SKILL_UP */
+    { 0xC0628C, 0xC0632D, 0xC0625C, 0xC061DC },     /* HP */
+    { 0xC06290, 0xC06331, 0xC06260, 0xC061E0 },     /* MP */
+    { 0xC06294, 0xC06335, 0xC06264, 0xC061E4 },     /* MONEY_INSIDE */
+    { 0xC062A0, 0xC0633E, 0xC0626A, 0xC061EF },     /* THING_FOUND */
+    { 0xC062A3, 0xC06348, 0xC0626E, 0xC061F2 },     /* MAGIC_REPELLED */
+    { 0xC062B7, 0xC06354, 0xC06282, 0xC06200 },     /* GETS_WHACKED */
+    { 0xC062C6, 0xC0635E, 0xC06293, 0xC0620C },     /* THING_NO_ROOM */
+    { 0xC062D2, 0xC06366, 0xC062A6, 0xC06215 },     /* EXPERIENCE */
+    { 0xC062D7, 0xC0636B, 0xC062AB, 0xC0621A },     /* MONEY_TOTAL */
+    { 0xC062E2, 0xC06374, 0xC062B5, 0xC06224 },     /* RECOVERY_FAILED */
+    { 0xC062F3, 0xC0637F, 0xC062C6, 0xC06234 },     /* MAGIC_FADED */
+    { 0xC06303, 0xC06389, 0xC062DA, 0xC0623E },     /* STILL_ALIVE */
+    { 0xC06310, 0xC06394, 0xC062EA, 0xC06247 },     /* NO_WALL_UNDO */
+    { 0xC0637D, 0xC063FA, 0xC06359, 0xC062AD },     /* WINDOW_OPEN */
+    { 0xC0637F, 0xC063FC, 0xC0635B, 0xC062AF },     /* WINDOW_CLOSE */
 };
 static const char *const text_tables[] = { "ailment_texts", "weak_element_texts", "trap_texts", "weapon_kind_texts", "enemy_attack_texts",
                                            "strength_texts", "random_effect_texts" };
@@ -51,7 +51,7 @@ static void links(const Source *rom, Part *table, const char *set)
 /* 64 names, one behind the other, each with a 0 at its end. */
 static void place_names(const Source *rom)
 {
-    const Place first = VER(0xCAB3AC, 0xCA6EC1);
+    const Place first = VER_EACH(0xCAB3AC, 0xCA6EC1, 0xCA9A07, 0xCAA00A);
     Part *table = out_table("place_name_pointers", 0);
     Place end = first;
 
@@ -133,17 +133,20 @@ static void tile_load_rest(const Source *rom, Part *rests, int number)
 void walk_save_screens(const Source *rom)
 {
     /* From the first text to behind the last 0. The texts lie one behind the other; the two scripts for the window end them. */
-    set_stretch(out_set("BATTLE_TEXTS", NULL), VER(0xC05E6B, 0xC06031), VER(0xC06381, 0xC063FE));
+    set_stretch(out_set("BATTLE_TEXTS", NULL), VER_EACH(0xC05E6B, 0xC06031, 0xC05E82, 0xC05E82),
+                VER_EACH(0xC06381, 0xC063FE, 0xC0635D, 0xC062B1));
     Part *pieces = out_table("battle_texts", 0);
     for (int i = 0; i < COUNT(text_pieces); i++)
-        add_link(pieces, text_pieces[i][converting_jp], "BATTLE_TEXTS");
+        add_link(pieces, text_pieces[i][converting], "BATTLE_TEXTS");
     for (int i = 0; i < COUNT(text_tables); i++)
         links(rom, out_table(text_tables[i], 0), "BATTLE_TEXTS");
 
     place_names(rom);
-    in_tiles("save_list_tiles", MENU_TILES, TILE_WORDS);
     in_tiles("save_side_text_tiles", MENU_TILES, TILE_WORDS);
     in_tiles("save_side_text_lengths", 0, TILE_BYTES);
+    if (language_only)
+        return;
+    in_tiles("save_list_tiles", MENU_TILES, TILE_WORDS);
     Part *rests = out_table("tile_load_rests", 3);
     for (int number = 0; number < table_count(rests); number++)
         tile_load_rest(rom, rests, number);

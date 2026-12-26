@@ -35,13 +35,13 @@ right button, Escape or the menu button to go back; or the mouse. Escape, Caps L
 
 ## The language
 
-The line shows the language of now, English or にほんご, and changes it at once in the menu. The game follows as soon as nothing of the old language is half read
+The line shows the language of now, English, Français, Deutsch or にほんご, and goes to the next one of those the game was built with, at once in the menu. With English alone it is not there. The game follows as soon as nothing of the old language is half read
 (`src/system/language.c`): as a rule in its next frame, after a ring, a page of the menus or a message that is on the screen when that is shut. A page of a talk that waits for a
-button is said again in the other language. 51 of the events speak at places where the American version does not; one of those goes to its end in the language it began in. On the
+button is said again in the other language. Some events speak at places where the American version does not, 51 in Japanese, 21 in German and 7 in French; one of those goes to its end in the language it began in. On the
 title the title begins again; the menu that chooses a game opens again.
 
-The heroes' names turn too, for each language has letters of its own (`src/menu/hero_names.c`): kana into Latin letters by their sound, at most six; Latin letters stay. Turned
-back they are what was typed, and a saved game keeps both.
+The heroes' names turn too, for each language has letters of its own (`src/menu/hero_names.c`): kana into Latin letters by their sound, at most six; Latin letters stay, but only
+German has Ä, Ö and Ü, which are A, O and U elsewhere. Turned back they are what was typed, and a saved game keeps that and its language.
 
 ## The quick save
 

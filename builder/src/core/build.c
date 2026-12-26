@@ -43,6 +43,8 @@ static const struct {
 } k_file[RB_FILES] = {
     { "Secret of Mana (USA)", "Secret of Mana (USA): cartridge ROM", "10a894199a9adc50ff88815fd9853e19", RB_US_DATA_MD5 },
     { "Seiken Densetsu 2 (Japan)", "Seiken Densetsu 2 (Japan): cartridge ROM", "0836745a2275bad48e0f98a7925fe4a2", RB_JP_DATA_MD5 },
+    { "Secret of Mana (France) (Rev 1)", "Secret of Mana (France, Rev 1): cartridge ROM", "5e1602019d4e337b9c6a714a6224ba1d", RB_FR_DATA_MD5 },
+    { "Secret of Mana (Germany)", "Secret of Mana (Germany): cartridge ROM", "b57303407986c0d28f2d78f931efc59c", RB_DE_DATA_MD5 },
 };
 
 static const struct { const char *name, *arg, *dir, *ext; } k_target[RB_TARGETS] = {
@@ -370,24 +372,34 @@ static int convert_rom(ctx *c, int file)
         rb_err(c->err, c->errlen, "%s: %s", path, ck.note);
         return 0;
     }
-    part = som_convert(rom, file == RB_ROM_JP, &n, why, sizeof why, NULL);
+    part = som_convert(rom, (SomVersion)file, &n, why, sizeof why, NULL);
     free(rom);
     return add_part(c, part, n, k_file[file].data_md5, why);
 }
 
-/* what the player provides, as the game uses it: the American part, the Japanese one behind it, and last the pictures of the
- * New Game +, which are made of the two */
+/* what the player provides, as the game uses it: the American part, those of the other languages behind it, and last the pictures
+ * of the New Game +, which are made of the American and the Japanese one */
 static int convert(ctx *c)
 {
-    const int both = c->job->file[RB_ROM_JP] && c->job->file[RB_ROM_JP][0];
+    static const struct { double at; const char *says; } k_step[RB_FILES] = {
+        { 0.30, "Converting the game's data from the ROM" },
+        { 0.40, "Converting the Japanese texts from the ROM" },
+        { 0.47, "Converting the French texts from the ROM" },
+        { 0.54, "Converting the German texts from the ROM" },
+    };
     char why[512] = "";
-    size_t american, n = 0;
+    size_t american = 0, n = 0;
+    int both = 0, f;
     uint8_t *art;
-    if (!step(c, 0.30, "Converting the game's data from the ROM") || !convert_rom(c, RB_ROM_US))
-        return 0;
-    american = c->data_n;
-    if (both && (!step(c, 0.45, "Converting the Japanese texts from the ROM") || !convert_rom(c, RB_ROM_JP)))
-        return 0;
+    for (f = 0; f < RB_FILES; f++) {
+        if (f != RB_ROM_US && !(c->job->file[f] && c->job->file[f][0]))
+            continue;
+        if (!step(c, k_step[f].at, k_step[f].says) || !convert_rom(c, f))
+            return 0;
+        if (f == RB_ROM_US)
+            american = c->data_n;
+        both |= f == RB_ROM_JP;
+    }
     if (!step(c, 0.60, "Making the pictures of the New Game +"))
         return 0;
     art = som_art(c->data, american, both ? c->data + american : NULL, &n, why, sizeof why);

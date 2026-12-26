@@ -1,6 +1,6 @@
 # The converter
 
-It turns the player's own ROM into `game.dat`. That file holds the typed tables of `src/data/tables.h` and the named sets of
+It turns the player's own ROMs into `game.dat`. That file holds the typed tables of `src/data/tables.h` and the named sets of
 `src/data/sets.inc` and nothing else: no banks, no addresses, no program. So every link inside the data has to become a native
 one, and only the owner of a format knows where its links are. That is written down here, one file for each part: the walkers.
 
@@ -16,6 +16,9 @@ files into a command.
 | the others | the walkers |
 
 The addresses of the cartridge live in `tools/` alone: in the three CSV files and the walkers.
+
+Of the American and the Japanese cartridge everything is converted. Of the French and the German one it is the language alone: the tables and sets
+that `src/data/languages.inc` names, and the events. What the game does not read of them has no address here.
 
 ## What a walker is
 
@@ -44,7 +47,7 @@ cartridge holds packed, is read at the addresses the reference gives it, `E08000
 
 | Call | Result |
 |---|---|
-| `converting_jp`, `VER(us, jp)` | the version, and the one of two values that is for it |
+| `converting_jp`, `VER(us, jp)` | the version, and the one of two values that is for it; `VER_EACH(us, jp, fr, de)` where the French and the German one are read too |
 | `u8_at(rom, at)`, `u16_at`, `s16_at`, `u24_at` | a value, low byte first |
 | `bytes_at(rom, at, count)` | bytes |
 | `near_to(at, link)` | the address a 16-bit link means: `link` in the bank of `at` |
@@ -96,7 +99,7 @@ The game turns one form into one type, so a field has the same form in every ent
 cartridge's 0. If 0 is a real place in the cartridge, that is your decision, by reading the routine that uses it.
 
 **Routines.** `to` is the routine's address as the data has it (for a return address less one, add the one). The converter finds the
-name in `tools/routines.csv` (`name,us,jp,us_bytes,jp_bytes,empty`: every routine of the reference with its place and size; two places
+name in `tools/routines.csv` (`name,us,jp,us_bytes,jp_bytes,empty`, for the two versions that are converted whole: every routine of the reference with its place and size; two places
 can have one name, where the native game has one function for both). It must stand in one of the `src/actor/routines_<part>.inc`, as `ROUTINE(name)`,
 `TEST(name)` or `CHOICE(name)`; the numbers run through all three kinds, and the reader uses the finder of the kind its
 field has. A routine that is empty in the reference gets 0, like none; `routines.csv` marks those. A routine that was merged
@@ -112,13 +115,16 @@ links, routines or places, or is made, does its owner call `out_table(name, entr
 `table_at(t, i)` (the address of entry `i`), `table_end(t)`, and all the calls of the list above; only a made one has `table_add`;
 what is not reported stays as it is.
 
-- `us` and `jp` in `tables.csv` say where the table lies:
+- `us`, `jp`, `fr` and `de` in `tables.csv` say where the table lies:
 
   | Form | Meaning |
   |---|---|
   | `C2CE21` | at this address in the cartridge |
   | `C7B480+0FCA` | in a packed block: the block begins at `C7B480`, the converter unpacks it, and the table is at byte `0FCA` (hexadecimal) of what comes out |
+  | `C77449*60` | here, but with 60 entries in this version |
+  | `-` | this version has no such table |
   | empty, with `made` as the type | nowhere as it is: its walker makes it |
+  | empty, for `fr` and `de` | not read of this version |
 
   A work-RAM address never stands here: what the original unpacks to `7E5000` and reads at `7E5FCA` is byte `0FCA` of the block.
   The title program is a block too, but is read under the addresses the reference gives it, from `E08000` on.
@@ -137,7 +143,7 @@ what is not reported stays as it is.
   round.** `lists.py` compares the names, whatever their order, and stops if one is missing.
 - A table that nothing in the cartridge stands for (`battle_texts`, `shop_kinds`, the typed tables of the sound) has the line
   `name,made,count,,`, and its walker makes it.
-- The address for JP is looked up, not taken over from US.
+- The address for each other version is looked up, not taken over from US.
 
 ## `tools/links.csv`: places the code names by itself
 
@@ -145,8 +151,8 @@ Where a routine of the reference has a literal place in the data, `VER(0xE85C, 0
 table of links, and an enum for its entries:
 
 ```
-table,index,entry,set,us,jp
-phantom_scripts,0,PHANTOM_DIVE,ENEMY_SCRIPTS,C2E85C,C2E880
+table,index,entry,set,us,jp,fr,de
+phantom_scripts,0,PHANTOM_DIVE,ENEMY_SCRIPTS,C2E85C,C2E880,,
 ```
 
 ```c
@@ -158,7 +164,7 @@ data_at(SET_ENEMY_SCRIPTS, data.phantom_scripts[PHANTOM_DIVE])
 - No walker and no line in `tables.csv` is needed. The field goes at the end of `DataTables`.
 - `index` counts from 0 without gaps, in the order of the enum; `entry` is the enum's name, for the reader and for messages.
   All rows of a table have the same set.
-- `us` and `jp` are six digits, the address in the cartridge. `-` for a version that does not have the entry: it becomes 0xFFFF.
+- `us`, `jp`, `fr` and `de` are six digits, the address in the cartridge; empty where the table is not read of a version. `-` for a version that does not have the entry: it becomes 0xFFFF.
 - A place named here counts as a link: a set with `follow` is read from it on.
 - Rows of one table stand together. Add yours at the end of the file, with one small edit.
 

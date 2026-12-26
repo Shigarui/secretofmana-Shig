@@ -112,6 +112,7 @@ long side_get(const char *name, int i)
     if (!strcmp(name, "seat")) return player_here();
     if (!strcmp(name, "plus")) return plus_game();
     if (!strcmp(name, "japanese")) return japanese;
+    if (!strcmp(name, "language")) return language;
     if (!strcmp(name, "quick")) return plus_quick(i) != NULL ? plus_quick(i)->stage : 0;
     fprintf(stderr, "port: no value %s\n", name);
     exit(2);
@@ -293,7 +294,7 @@ void side_quick_load(void)
     if (!quick_save_load()) { fprintf(stderr, "port: the quick save was not loaded\n"); exit(2); }
 }
 
-void side_language(int japanese) { language_want(japanese); }
+void side_language(int which) { language_want((Language)which); }
 void side_quick_hold(int held) { sound_hold(held); }
 
 /* The state for another machine and back: every byte has to be there again. */

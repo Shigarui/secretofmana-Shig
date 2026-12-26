@@ -21,7 +21,7 @@ static const struct { PlusFeature feature; u8 one, other; } change_places[] = {
 
 void plus_leave_spells(void)
 {
-    Spell *spells = PLUS_TABLE(Spell, false, spells);
+    Spell *spells = PLUS_TABLE(Spell, ENGLISH, spells);
 
     for (int i = 0; i < COUNT(for_enemies); i++)
         if (plus(for_enemies[i].feature))
@@ -32,7 +32,7 @@ u16 plus_add_spell_script(const u8 *steps, u32 bytes)
 {
     u32 offset;
 
-    memcpy(plus_take_room(false, SET_SPELL_SCRIPTS, bytes, &offset), steps, bytes);
+    memcpy(plus_take_room(ENGLISH, SET_SPELL_SCRIPTS, bytes, &offset), steps, bytes);
     return (u16)offset;
 }
 
@@ -134,8 +134,8 @@ void plus_put_spells(void)
 {
     /* the remedy in yellow, and on as before */
     static const u8 remedy[] = { 0xB0, 0x87, 0xB4, 0x2F, 0xB9, 0x07, 0xC5, 0x98, 0xF1, 0x33, 0x07, 0x27, 0xFF };
-    Spell *spells = PLUS_TABLE(Spell, false, spells);
-    RingIcon *icons = PLUS_TABLE(RingIcon, false, ring_icons);
+    Spell *spells = PLUS_TABLE(Spell, ENGLISH, spells);
+    RingIcon *icons = PLUS_TABLE(RingIcon, ENGLISH, ring_icons);
 
     if (plus(PLUS_KILROY_WATERSPOUT))
         make_shows(spells);
@@ -162,9 +162,9 @@ void plus_put_spells(void)
 }
 
 /* The names go with them. */
-void plus_put_spell_names(int language)
+void plus_put_spell_names(Language l)
 {
-    u16le *names = PLUS_TABLE(u16le, language, spell_names), *said = PLUS_TABLE(u16le, language, spell_description_pointers);
+    u16le *names = PLUS_TABLE(u16le, l, spell_names), *said = PLUS_TABLE(u16le, l, spell_description_pointers);
 
     for (int i = 0; i < COUNT(change_places); i++) {
         if (plus(change_places[i].feature)) {
@@ -174,9 +174,9 @@ void plus_put_spell_names(int language)
     }
 }
 
-void plus_leave_spell_names(int language)
+void plus_leave_spell_names(Language l)
 {
-    u16le *names = PLUS_TABLE(u16le, language, spell_names);
+    u16le *names = PLUS_TABLE(u16le, l, spell_names);
 
     for (int i = 0; i < COUNT(for_enemies); i++)
         if (plus(for_enemies[i].feature))

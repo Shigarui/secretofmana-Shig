@@ -151,8 +151,8 @@ static void take_numbers(const Actor *hero, u16 numbers[NUMBERS])
 
 /* The ends of labels that are too long for their place: ON of CONSTITUTION and CE of INTELLIGENCE over the two blanks before
    a number of two digits; in the Japanese version one letter over its one blank, which is five codes back, since each digit has
-   its page before it. As in the original, the Japanese letter takes the place of other codes when the constitution has not two
-   digits: with one the last digit of the number before, with three the first digit. */
+   its page before it. The French and the German ones have none. As in the original, the Japanese letter takes the place of other codes
+   when the constitution has not two digits: with one the last digit of the number before, with three the first digit. */
 static void put_label_end(MenuText *text, int which)
 {
     enum { LETTER_O = 0xA9, LETTER_N = 0xA8, LETTER_C = 0x9D, LETTER_E = 0x9F, LETTER_JP = 0x91 };
@@ -161,6 +161,8 @@ static void put_label_end(MenuText *text, int which)
     if (japanese) {
         if (which == CONSTITUTION)
             end[-5] = LETTER_JP;
+    } else if (language != ENGLISH) {
+        return;
     } else if (which == CONSTITUTION) {
         end[-4] = LETTER_O;
         end[-3] = LETTER_N;

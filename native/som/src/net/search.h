@@ -2,6 +2,7 @@
 #ifndef SOM_NET_SEARCH_H
 #define SOM_NET_SEARCH_H
 
+#include "system/language.h"
 #include "net/packet.h"
 #include "save/save.h"
 
@@ -10,7 +11,7 @@ enum { FOUND_MOST = 6, WAYS = 4 };
 /* What a host says of its game. */
 typedef struct HostedGame {
     SavedGame shown;                    /* as a list of saved games shows one */
-    bool in_japanese;                   /* the names in it */
+    Language language;                  /* of the names in it */
     u8 seats, taken;                    /* players of other machines it has room for, and those there are */
 } HostedGame;
 void put_hosted(Packet *p, const HostedGame *h);

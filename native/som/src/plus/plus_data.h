@@ -1,11 +1,12 @@
 /*
- * plus_data.h: what "New Game +" changes in the game's data. It has copies of both versions to itself (data.h), and in these the numbers of
+ * plus_data.h: what "New Game +" changes in the game's data. It has copies of all versions to itself (data.h), and in these the numbers of
  * plus/data_rows.inc, the words of plus/words.inc, the events of plus/events.inc, the animations of plus/scripts.inc and the pictures of
  * game.dat's third part (art.h) are put, as far as their features hold. What plus/repairs.inc puts right holds in the other game as well.
  */
 #ifndef SOM_PLUS_DATA_H
 #define SOM_PLUS_DATA_H
 
+#include "system/language.h"
 #include "system/types.h"
 
 /* The data are those of the game that is played: at once, when that has begun, and in every update, since a step ahead can begin one and is
@@ -21,6 +22,6 @@ typedef enum PlusScript {
 } PlusScript;
 const u8 *plus_script(PlusScript script);
 
-const u8 *plus_event(bool in_japanese, int number);     /* the first order of an event that is told anew; NULL: it is as it was */
+const u8 *plus_event(Language l, int number);     /* the first order of an event that is told anew; NULL: it is as it was */
 
 #endif

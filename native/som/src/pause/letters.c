@@ -42,20 +42,25 @@ static const Run japanese_runs[] = {
     { 384, "押" }, { 389, "決選定" }, { 393, "左右" }, { 396, "次戻魔見法" }, { 403, "器" }, { 405, "武変" }, { 408, "攻始撃消" }, { 413, "終" },
     { 419, "最初" }, { 422, "上下" }, { 430, "精" }, { 436, "中" }, { 439, "前" }, { 442, "世作続界" }, { 448, "機" }, { 482, "出" }
 };
-static const Run english_runs[] = {
-    { 0, " abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,/'“”:-%!&?()" }, { 78, "+←→↑↓" }
+#define LATIN_RUNS { 0, " abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,/'“”:-%!&?()" }, { 78, "+←→↑↓" }
+static const Run english_runs[] = { LATIN_RUNS };
+static const Run french_runs[] = { LATIN_RUNS, { 83, "…Çàâçéèêëîïôùû" } };
+static const Run german_runs[] = { LATIN_RUNS, { 83, "…ßäöüÄÖÜ" } };
+static const struct { const Run *runs; int count; } fonts[LANGUAGES] = {
+    [ENGLISH] = { english_runs, COUNT(english_runs) }, [JAPANESE] = { japanese_runs, COUNT(japanese_runs) },
+    [FRENCH] = { french_runs, COUNT(french_runs) }, [GERMAN] = { german_runs, COUNT(german_runs) }
 };
 
 /* Signs that nobody else uses, for the game's own texts: a place in the font each. */
 enum { FIRST_PLACE = 0xE000, PLACES = 0x400 };
 
 /* Its number in the font; -1: not there. */
-static int place_of(u32 sign, bool in_japanese)
+static int place_of(u32 sign, Language l)
 {
     if (sign >= FIRST_PLACE && sign < FIRST_PLACE + PLACES)
         return (int)(sign - FIRST_PLACE);
-    const Run *runs = in_japanese ? japanese_runs : english_runs;
-    int count = in_japanese ? COUNT(japanese_runs) : COUNT(english_runs);
+    const Run *runs = fonts[l].runs;
+    const int count = fonts[l].count;
 
     for (int i = 0; i < count; i++) {
         int place = runs[i].first, bytes;
@@ -71,18 +76,18 @@ bool letter_is_there(const char *s)
 {
     int bytes;
 
-    return place_of(sign_at(s, &bytes), japanese) >= 0;
+    return place_of(sign_at(s, &bytes), language) >= 0;
 }
 
-int letter_codes_in(bool in_japanese, const char **s, u8 codes[2])
+int letter_codes_in(Language l, const char **s, u8 codes[2])
 {
     enum { FIRST = 0x80, PAGE_LETTERS = 128, ONE_LETTER = 0x60, PAGE_STEP = 4 };        /* page 1 has eight codes of its own */
-    int bytes, place = place_of(sign_at(*s, &bytes), in_japanese), page;
+    int bytes, place = place_of(sign_at(*s, &bytes), l), page;
 
     *s += bytes;
     if (place < 0)
-        place = place_of(' ', in_japanese);
-    if (!in_japanese || place < PAGE_LETTERS) {
+        place = place_of(' ', l);
+    if (l != JAPANESE || place < PAGE_LETTERS) {
         codes[0] = (u8)(FIRST + place);
         return 1;
     }
@@ -92,7 +97,7 @@ int letter_codes_in(bool in_japanese, const char **s, u8 codes[2])
     return 2;
 }
 
-int letter_codes(const char **s, u8 codes[2]) { return letter_codes_in(japanese, s, codes); }
+int letter_codes(const char **s, u8 codes[2]) { return letter_codes_in(language, s, codes); }
 
 /* Two rows of 12 dots lie in three bytes. */
 static void load_kana_rows(int place, u16 rows[LETTER_DOWN])
@@ -137,7 +142,7 @@ bool letter_next(const char **s, u16 rows[LETTER_DOWN], int *step)
     *s += bytes;
     *step = step_after(sign);
     memset(rows, 0, LETTER_DOWN * sizeof rows[0]);
-    place = place_of(sign, japanese);
+    place = place_of(sign, language);
     if (place >= 0)
         load_rows(place, rows);
     return true;
@@ -181,10 +186,11 @@ static void add_kana_codes(Signs *signs, const u8 *text, int codes)
     }
 }
 
-/* English: codes below 80 and from D3 on stand for two letters. Of data.letter_pairs both have the entries 10 to 1E. */
+/* Latin letters: codes below 80 and from latin_letters_end() on stand for two. Of data.letter_pairs both have the entries 10 to 1E. */
 static void add_latin_codes(Signs *signs, const u8 *text, int codes)
 {
-    enum { PAIRS_LOW = 0x60, PAIRS_LOW_END = 0x7F, PAIRS_HIGH = 0xD3, HIGH_FROM = 0x10 };
+    enum { PAIRS_LOW = 0x60, PAIRS_LOW_END = 0x7F, HIGH_FROM = 0x10 };
+    const int PAIRS_HIGH = latin_letters_end(language);
 
     for (int i = 0; i < codes && text[i] != 0; i++) {
         int code = text[i];

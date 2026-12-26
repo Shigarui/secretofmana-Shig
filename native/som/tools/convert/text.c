@@ -9,22 +9,35 @@ enum {
     FIRST_LATER_PAGE = 0x68,        /* Japanese: from here on up to four letters of the pages 2 to 7, before it up to eight of page 1 */
     LAST_RUN = 0x7E
 };
-static const Span menu_texts_us[] = { { 0xC033F0, 0xC036A2 }, { 0xC77313, 0xC774EB }, { 0xC7784C, 0xC77BB7 } };
-static const Span menu_texts_jp[] = { { 0xC7732E, 0xC77357 }, { 0xC77358, 0xC77431 }, { 0xC7778B, 0xC777F8 }, { 0xC7783A, 0xC77BFA } };
+enum { MENU_STRETCHES = 4 };
+static const Span menu_texts[SOM_VERSIONS][MENU_STRETCHES] = {
+    { { 0xC033F0, 0xC036A2 }, { 0xC77313, 0xC774EB }, { 0xC7784C, 0xC77BB7 } },
+    { { 0xC7732E, 0xC77357 }, { 0xC77358, 0xC77431 }, { 0xC7778B, 0xC777F8 }, { 0xC7783A, 0xC77BFA } },
+    { { 0xC033C6, 0xC036B4 }, { 0xC772B1, 0xC77489 }, { 0xC777E9, 0xC77B70 } },
+    { { 0xC033C8, 0xC03782 }, { 0xC77299, 0xC77486 }, { 0xC777E7, 0xC77B16 } },
+};
 static const char *const name_tables[] = { "spell_names", "thing_names", "enemy_names", "weapon_description_pointers",
                                            "spell_description_pointers" };
 #define MENU_BANK ((Place)0xC70000)             /* of all the menus' texts and lists that a table names */
 
 /* ---- the tables of one version ---- */
-#define LETTER_PAIRS ((Place)0xC77299)          /* American */
+#define LETTER_PAIRS VER_EACH(0xC77299, NOWHERE, 0xC77B80, 0xC77B80)
 #define KANA_COLUMN_TILES ((Place)0xC01F0B)     /* Japanese */
-enum { FIRST_LETTER = 0x80, LETTERS_END = 0xD3, NOT_THERE = 0xFF /* fills such a table for the version that does not have it */ };
+#define LETTERS_END (int)VER_EACH(0xD3, 0, 0xE1, 0xDB)         /* the letters of the font that are one code; those behind stand for two */
+enum { FIRST_LETTER = 0x80, BEFORE_LETTERS = 0x10 /* pairs whose codes are below the letters */, NO_CODES = 0x100,
+       NOT_THERE = 0xFF /* fills such a table for the version that does not have it */ };
 
 /* ---- the lists of the menu screens ---- */
 enum { SCREEN = 6 /* bytes: texts, windows, labels */, WINDOW = 1, TINTED = 2, BOARD = 9, KIND = 0x1F, MAP_CELLS = 32 * 32 };
-static const Place pieces[][2] = {
-    { 0xC777C7, 0xC77706 }, { 0xC77703, 0xC77642 }, { 0xC77765, 0xC776A4 }, { 0xC776AF, 0xC775EE },
-    { 0xC776E3, 0xC77622 }, { 0xC776D1, 0xC77610 }, { 0xC776F5, 0xC77634 }, { 0xC777D1, 0xC77710 },
+static const Place pieces[][SOM_VERSIONS] = {
+    { 0xC777C7, 0xC77706, 0xC77765, 0xC77762 },
+    { 0xC77703, 0xC77642, 0xC776A1, 0xC7769E },
+    { 0xC77765, 0xC776A4, 0xC77703, 0xC77700 },
+    { 0xC776AF, 0xC775EE, 0xC7764D, 0xC7764A },
+    { 0xC776E3, 0xC77622, 0xC77681, 0xC7767E },
+    { 0xC776D1, 0xC77610, 0xC7766F, 0xC7766C },
+    { 0xC776F5, 0xC77634, 0xC77693, 0xC77690 },
+    { 0xC777D1, 0xC77710, 0xC7776F, 0xC7776C },
 };
 
 enum {
@@ -72,20 +85,25 @@ static void add_filled(Part *table, size_t count)
     table_add(table, fill, count);
 }
 
-/* What the codes for two letters stand for: only the American texts have such. */
+/* What the codes for two letters stand for: the Japanese texts have none. A version with more letters has fewer such codes: blanks fill
+   the table. */
 static void letter_pairs(const Source *rom, Part *table)
 {
-    const int count = 2 * table_count(table);
+    const int room = 2 * table_count(table), count = 2 * (BEFORE_LETTERS + NO_CODES - LETTERS_END);
 
     if (converting_jp) {
-        add_filled(table, (size_t)count);
+        add_filled(table, (size_t)room);
         return;
     }
+    if (count > room)
+        stop("%d pairs of letters", count / 2);
     const uint8_t *pairs = bytes_at(rom, LETTER_PAIRS, count);
     for (int i = 0; i < count; i++)
         if (pairs[i] < FIRST_LETTER || pairs[i] >= LETTERS_END)
             stop("%06llX: %02X is no letter", (unsigned long long)LETTER_PAIRS + i, pairs[i]);
     table_add(table, pairs, (size_t)count);
+    for (int i = count; i < room; i++)
+        table_add(table, &(uint8_t){ FIRST_LETTER }, 1);
 }
 
 /* Where the columns of letters begin on the screen: only the Japanese letters are not as wide as a tile. */
@@ -180,33 +198,36 @@ static void in_units(const char *name, unsigned unit)
 
 void walk_text(const Source *rom)
 {
-    const Span *stretches = VER(menu_texts_us, menu_texts_jp);
-    const Place no_labels = VER(0xC774EA, 0xC77356);    /* two bytes of 0; the first of them is an empty text as well */
+    const Span *stretches = menu_texts[converting];
+    const Place no_labels = VER_EACH(0xC774EA, 0xC77356, 0xC77488, 0xC77485);    /* two bytes of 0; the first of them is an empty text as well */
     Part *texts = out_set("MENU_TEXTS", text);
 
-    for (int i = 0; i < VER(COUNT(menu_texts_us), COUNT(menu_texts_jp)); i++)
+    for (int i = 0; i < MENU_STRETCHES && stretches[i].first != 0; i++)
         set_stretch(texts, stretches[i].first, stretches[i].end);
-    set_stretch(out_set("NAMES", text), VER(0xCA98E1, 0xCA57AC), VER(0xCAB3AC, 0xCA6EC1));
+    set_stretch(out_set("NAMES", text), VER_EACH(0xCA98E1, 0xCA57AC, 0xCA81D4, 0xCA85ED),
+                VER_EACH(0xCAB3AC, 0xCA6EC1, 0xCA9A07, 0xCAA00A));
     for (int i = 0; i < COUNT(name_tables); i++)
         links(name_tables[i], "NAMES", NOWHERE);
     links("weapon_kind_names", "MENU_TEXTS", MENU_BANK);
     links("ailment_name_pointers", "MENU_TEXTS", MENU_BANK);
 
-    /* 83 letters of 12 bytes; 512 letters of 18 bytes */
-    set_stretch(out_set("FONT", NULL), 0xD2DC00, VER(0xD2DFE4, 0xD30000));
+    /* 83 letters of 12 bytes; 512 letters of 18 bytes; 97 and 91 of 12 */
+    set_stretch(out_set("FONT", NULL), 0xD2DC00, VER_EACH(0xD2DFE4, 0xD30000, 0xD2E08C, 0xD2E044));
     letter_pairs(rom, out_table("letter_pairs", 2));
     kana_columns(rom, out_table("kana_column_tiles", 1));
 
     Part *layouts = out_set("MENU_LAYOUTS", NULL);
     set_add(layouts, bytes_at(rom, no_labels, 2), 2, no_labels);
-    set_stretch(layouts, VER(0xC774EC, 0xC77431), VER(0xC777E5, 0xC77724));
+    set_stretch(layouts, VER_EACH(0xC774EC, 0xC77431, 0xC7748A, 0xC77487), VER_EACH(0xC777E5, 0xC77724, 0xC77783, 0xC77780));
     for (int i = 0; i < COUNT(pieces); i++) {           /* a picture: columns, rows, and a word for each tile */
-        const Place at = pieces[i][converting_jp];
+        const Place at = pieces[i][converting];
 
         plain(layouts, at, 2 + u8_at(rom, at) * u8_at(rom, at + 1) * 2);
     }
     screens(rom, out_table("menu_screens", SCREEN), layouts);
 
+    if (language_only)
+        return;
     sprite_places("flight_strip_places");
     sprite_places("flight_clear_places");
     sprite_places("text_sprite_places");

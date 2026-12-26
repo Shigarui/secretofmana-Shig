@@ -26,7 +26,7 @@ static const char MARK[] = "SOMQUICK";
 enum { FORM = 1 };                      /* another one whenever the head changes */
 typedef struct Head {
     char mark[8];
-    u32 form, version;                  /* the version: the language its texts are in, 1 for Japanese */
+    u32 form, version;                  /* the version: the Language its texts are in */
     SavedGame shown;
     u32 program, data;                  /* their prints */
     u32 state_bytes, sound_bytes;       /* no bytes of sound: there was no state of it */
@@ -40,7 +40,7 @@ static u32 program, game_data;          /* the prints of this run */
 
 static QuickSave judge(const Head *h, int bytes)
 {
-    if (bytes < (int)sizeof *h || memcmp(h->mark, MARK, sizeof h->mark) != 0 || h->form != FORM || h->version > 1)
+    if (bytes < (int)sizeof *h || memcmp(h->mark, MARK, sizeof h->mark) != 0 || h->form != FORM || h->version >= LANGUAGES)
         return QUICK_SAVE_NONE;
     if (h->program != program || h->data != game_data || h->state_bytes != kept_size())
         return QUICK_SAVE_FOREIGN;
@@ -66,9 +66,9 @@ const SavedGame *quick_save_shown(void)
     static SavedGame shown;
 
     shown = head.shown;
-    if (head.version != japanese)
+    if (head.version != language)
         for (int hero = 0; hero < HEROES; hero++)
-            HeroNameTurn(head.shown.members[hero].name, shown.members[hero].name, japanese);
+            HeroNameTurn(head.shown.members[hero].name, shown.members[hero].name, head.version, language);
     return &shown;
 }
 
@@ -90,7 +90,7 @@ bool quick_save_write(void)
     if (file == NULL)
         return false;
     if (kept_save(file + sizeof(Head), link_pack)) {
-        Head new = { .form = FORM, .version = language_of_game(), .shown = game_now(),
+        Head new = { .form = FORM, .version = (u32)language_of_game(), .shown = game_now(),
             .program = program, .data = game_data, .state_bytes = (u32)state };
 
         memcpy(new.mark, MARK, sizeof new.mark);
@@ -122,7 +122,7 @@ static bool take(u8 *file, size_t bytes)
     if ((sound != NULL && !sound_state_good(sound)) || !kept_load(state, link_unpack))
         return false;
     flow_loaded();
-    language_loaded(h.version == 1);
+    language_loaded(h.version);
     SaveCheckSlots();                   /* the four slots are those of now */
     video_show_all();
     sound_go_on_from(sound);

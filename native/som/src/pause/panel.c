@@ -5,87 +5,86 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* The menu speaks the language of the game. */
-#define SAYS(in_english, in_japanese) (japanese ? (in_japanese) : (in_english))
-
 /* What each button does where most of the game is played, on a map; the menus of the game and the flight use them alike. */
-static const struct { u16 button; const char *name, *in_japanese; } controls[BUTTONS] = {
-    { BUTTON_UP, "MOVE UP", "上へ動く" },
-    { BUTTON_DOWN, "MOVE DOWN", "下へ動く" },
-    { BUTTON_LEFT, "MOVE LEFT", "左へ動く" },
-    { BUTTON_RIGHT, "MOVE RIGHT", "右へ動く" },
-    { BUTTON_B, "ATTACK/TALK", "攻撃/話す" },
-    { BUTTON_A, "RUN", "ダッシュ" },
-    { BUTTON_Y, "RING MENU/BACK", "リング/戻る" },
-    { BUTTON_X, "ALLY RING MENU", "仲間のリング" },
-    { BUTTON_SELECT, "SWITCH HERO", "キャラ切りかえ" },
-    { BUTTON_START, "JOIN/LEAVE/MAP", "出入り/マップ" },
-    { BUTTON_L, "STRAFE/PREV", "向きそのまま/前" },
-    { BUTTON_R, "STRAFE/NEXT", "向きそのまま/次" }
+static const struct { u16 button; const char *name[LANGUAGES]; } controls[BUTTONS] = {
+    { BUTTON_UP, { "MOVE UP", "上へ動く", "Vers le haut", "Nach oben" } },
+    { BUTTON_DOWN, { "MOVE DOWN", "下へ動く", "Vers le bas", "Nach unten" } },
+    { BUTTON_LEFT, { "MOVE LEFT", "左へ動く", "Vers la gauche", "Nach links" } },
+    { BUTTON_RIGHT, { "MOVE RIGHT", "右へ動く", "Vers la droite", "Nach rechts" } },
+    { BUTTON_B, { "ATTACK/TALK", "攻撃/話す", "Attaque/parler", "Kämpfen/Reden" } },
+    { BUTTON_A, { "RUN", "ダッシュ", "Foncer", "Rennen" } },
+    { BUTTON_Y, { "RING MENU/BACK", "リング/戻る", "Icônes/retour", "Ring/Zurück" } },
+    { BUTTON_X, { "ALLY RING MENU", "仲間のリング", "Icônes alliés", "Ringe 2,3" } },
+    { BUTTON_SELECT, { "SWITCH HERO", "キャラ切りかえ", "Autre héros", "Held wechseln" } },
+    { BUTTON_START, { "JOIN/LEAVE/MAP", "出入り/マップ", "Joindre/carte", "Einstieg/Karte" } },
+    { BUTTON_L, { "STRAFE/PREV", "向きそのまま/前", "Latéral/préc.", "Seitl./zurück" } },
+    { BUTTON_R, { "STRAFE/NEXT", "向きそのまま/次", "Latéral/suiv.", "Seitl./weiter" } }
 };
 
 u16 control_button(int item) { return controls[item].button; }
-const char *control_name(int item) { return SAYS(controls[item].name, controls[item].in_japanese); }
+const char *control_name(int item) { return controls[item].name[language]; }
 
 /* ---- the lists ---- */
 
 enum { LISTS = 4, LIST_ITEMS = 4, COLUMNS = 2 };
 
-static const struct List { const char *name, *in_japanese; int column; int items[LIST_ITEMS]; } lists[LISTS] = {      /* 0 ends one */
-    { "GAME", "ゲーム", 0, { ITEM_RESUME, ITEM_QUICK_SAVE, ITEM_QUICK_LOAD } },
-    { "LEAVE", "やめる", 0, { ITEM_LEAVE, ITEM_TITLE, ITEM_QUIT } },
-    { "SETTINGS", "せってい", 1, { ITEM_LANGUAGE, ITEM_FULL_SCREEN, ITEM_CONTROLS } },
-    { "PLAY TOGETHER", "いっしょにあそぶ", 1, { ITEM_HOST, ITEM_WATCH } }
+static const struct List { const char *name[LANGUAGES]; int column; int items[LIST_ITEMS]; } lists[LISTS] = {      /* 0 ends one */
+    { { "GAME", "ゲーム", "Jeu", "Spiel" }, 0, { ITEM_RESUME, ITEM_QUICK_SAVE, ITEM_QUICK_LOAD } },
+    { { "LEAVE", "やめる", "Quitter", "Verlassen" }, 0, { ITEM_LEAVE, ITEM_TITLE, ITEM_QUIT } },
+    { { "SETTINGS", "せってい", "Réglages", "Einstellungen" }, 1, { ITEM_LANGUAGE, ITEM_FULL_SCREEN, ITEM_CONTROLS } },
+    { { "PLAY TOGETHER", "いっしょにあそぶ", "Jouer ensemble", "Zusammen spielen" }, 1, { ITEM_HOST, ITEM_WATCH } }
 };
 
 static const char *item_name(int item)
 {
     switch (item) {
     case ITEM_RESUME:
-        return SAYS("RESUME", "続ける");
+        return SAYS("RESUME", "続ける", "Reprendre", "Weiterspielen");
     case ITEM_QUICK_SAVE:
-        return SAYS("QUICK SAVE", "クイックセーブ");
+        return SAYS("QUICK SAVE", "クイックセーブ", "Sauvegarde rapide", "Schnell speichern");
     case ITEM_QUICK_LOAD:
-        return SAYS("QUICK LOAD", "クイックロード");
+        return SAYS("QUICK LOAD", "クイックロード", "Chargement rapide", "Schnell laden");
     case ITEM_LEAVE:
-        return SAYS("LEAVE GAME", "ゲームをぬける");
+        return SAYS("LEAVE GAME", "ゲームをぬける", "Quitter l'hôte", "Host verlassen");
     case ITEM_TITLE:
-        return SAYS("QUIT TO TITLE", "タイトルへ");
+        return SAYS("QUIT TO TITLE", "タイトルへ", "Retour au titre", "Zum Titelbild");
     case ITEM_QUIT:
-        return SAYS("QUIT GAME", "ゲームを終わる");
+        return SAYS("QUIT GAME", "ゲームを終わる", "Quitter le jeu", "Spiel beenden");
     case ITEM_LANGUAGE:
-        return SAYS("LANGUAGE", "ことば");
+        return SAYS("LANGUAGE", "ことば", "Langue", "Sprache");
     case ITEM_FULL_SCREEN:
-        return SAYS("FULL SCREEN", "フルスクリーン");
+        return SAYS("FULL SCREEN", "フルスクリーン", "Plein écran", "Vollbild");
     case ITEM_CONTROLS:
-        return SAYS("CONTROLS", "ボタン");
+        return SAYS("CONTROLS", "ボタン", "Commandes", "Steuerung");
     case ITEM_HOST:
-        return SAYS("HOST GAME", "ホスト");
+        return SAYS("HOST GAME", "ホスト", "Héberger", "Spiel hosten");
     case ITEM_WATCH:
-        return SAYS("WATCH ONLY", "みるだけ");
+        return SAYS("WATCH ONLY", "みるだけ", "Spectateur", "Nur zuschauen");
     case ITEM_DEFAULTS:
-        return SAYS("DEFAULTS", "ボタン戻す");
+        return SAYS("DEFAULTS", "ボタン戻す", "Par défaut", "Standard");
     default:
-        return SAYS("BACK", "戻る");
+        return SAYS("BACK", "戻る", "Retour", "Zurück");
     }
 }
+
+static const char *on_or_off(bool on) { return on ? SAYS("ON", "ON", "Oui", "An") : SAYS("OFF", "OFF", "Non", "Aus"); }
 
 /* What stands at the right of an item: what it is set to, that it leads to a page, or that it wants to be chosen again. */
 static const char *item_now(int item, const PanelLook *look)
 {
     switch (item) {
     case ITEM_LANGUAGE:
-        return SAYS("ENGLISH", "にほんご");
+        return SAYS("ENGLISH", "にほんご", "Français", "Deutsch");
     case ITEM_FULL_SCREEN:
-        return look->full_screen ? "ON" : "OFF";
+        return on_or_off(look->full_screen);
     case ITEM_HOST:
         if (look->asked_again == item)
-            return look->guests ? SAYS("KICK ALL?", "本当に?") : SAYS("SURE?", "本当に?");
-        return look->hosting ? "ON" : "OFF";
+            return look->guests ? SAYS("KICK ALL?", "本当に?", "Exclure ?", "Alle weg?") : SAYS("SURE?", "本当に?", "Sûr ?", "Sicher?");
+        return on_or_off(look->hosting);
     case ITEM_CONTROLS:
-        return SAYS("...", "‥");
+        return SAYS("...", "‥", "...", "...");
     default:
-        return look->asked_again == item ? SAYS("SURE?", "本当に?") : "";
+        return look->asked_again == item ? SAYS("SURE?", "本当に?", "Sûr ?", "Sicher?") : "";
     }
 }
 
@@ -271,7 +270,7 @@ static void draw_lists(Canvas *c, const PanelLook *look)
 
         if (list_rows(l, look->items_there) == 0)
             continue;
-        canvas_text(c, SAYS(l->name, l->in_japanese), name.x + WINDOW_CELL, name.y, name.x + name.w, INK_BLUE);
+        canvas_text(c, l->name[language], name.x + WINDOW_CELL, name.y, name.x + name.w, INK_BLUE);
         for (int i = 0; i < LIST_ITEMS && l->items[i] != 0; i++) {
             const int item = l->items[i];
 
@@ -290,7 +289,7 @@ static void draw_players(Canvas *c, const PanelLook *look)
 
         if (!is_there(item, look->items_there))
             continue;
-        snprintf(text, sizeof text, SAYS("PLAYER %d", "プレイヤー%d"), player + 1);
+        snprintf(text, sizeof text, SAYS("PLAYER %d", "プレイヤー%d", "Joueur %d", "Spieler %d"), player + 1);
         canvas_text_centred(c, text, (Area){ box.x, box.y + (ROW - LINE) / 2, box.w, LINE }, player == look->player ? INK_YELLOW : INK_GREY);
         if (item == look->chosen)
             canvas_corners(c, box);
@@ -303,7 +302,8 @@ static void draw_controls(Canvas *c, const PanelLook *look)
 
     draw_players(c, look);
     for (int item = 0; item < BUTTONS; item++)
-        draw_row(c, item_box(item, look->items_there), control_name(item), item == look->awaiting ? SAYS("...", "‥") : look->bound_to[item],
+        draw_row(c, item_box(item, look->items_there), control_name(item), item == look->awaiting ? SAYS("...", "‥",
+            "...", "...") : look->bound_to[item],
                  item == look->chosen);
     if (look->awaiting >= 0) {
         canvas_window(c, prompt, false, true);
@@ -331,7 +331,8 @@ void panel_draw(Canvas *c, const PanelLook *look)
         canvas_window(c, (Area){ page.x, page.y + (page.h - high) / 2, page.w, high }, false, true);
         return;
     }
-    canvas_page(c, page, on_controls(look->items_there) ? SAYS("CONTROLS", "ボタン") : SAYS("PAUSED", "ポーズ"));
+    canvas_page(c, page, on_controls(look->items_there) ? SAYS("CONTROLS", "ボタン",
+                                                               "Commandes", "Steuerung") : SAYS("PAUSED", "ポーズ", "Pause", "Pause"));
     if (on_controls(look->items_there))
         draw_controls(c, look);
     else

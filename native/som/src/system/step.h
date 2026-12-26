@@ -13,7 +13,7 @@
 enum { MACHINES = PLAYERS, OWN_MACHINE = 0 };
 typedef struct Seats {
     u8 machine[PLAYERS];
-    u8 in_japanese;                     /* 1: the texts are to be in Japanese (language.h) */
+    u8 language;                        /* the Language the texts are to be in */
     s16 view_x, view_y;                 /* the largest view of all of them (video/view.h), by which the game goes */
 } Seats;
 _Static_assert(sizeof(Seats) == 8, "nothing lies between its fields");

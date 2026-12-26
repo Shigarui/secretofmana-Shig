@@ -1,7 +1,7 @@
 # The native port: the plan and the rules
 
 `native/som` is the game as ordinary typed C on the [nativeshvc](../../../../nativeshvc) engine. The certified decompilation,
-`src/som` and `asm/som`, is the reference and is never edited. The rules are Secret of Mana's, the American version's. Its texts and screens come in English and in Japanese, and `japanese`
+`src/som` and `asm/som`, is the reference and is never edited. The rules are Secret of Mana's, the American version's. Its texts and screens come in English, French, German and Japanese, and `language`
 (`src/system/language.h`) says which is shown now: it can turn between any two updates, so no static table and no value kept over an update may depend on it.
 
 **Integrated with nativeshvc, no emulation, true native end to end.** The game calls the engine for the picture, the sound,
@@ -111,7 +111,7 @@ What holds across all parts of the code.
 
 - **Links the code names itself.** Where the reference has a literal place in the data (`VER(0xE85C, 0xE880)`), the native code has an entry of a
   named table, with an enum for its entries: `data_at(SET_ENEMY_SCRIPTS, data.phantom_scripts[PHANTOM_DIVE])`. The table is `const u16le *` in `tables.h`; its
-  entries are rows of `tools/links.csv`: `table,index,entry,set,us,jp`. The converter turns each into its offset in the set.
+  entries are rows of `tools/links.csv`: `table,index,entry,set,us,jp,fr,de`. The converter turns each into its offset in the set.
 - **Three kinds of routine** can be named by the data: `ActorRoutine`, `ActorTest`, `ActorChoice` (`state.h`). In
   `routines_<part>.inc` they are `ROUTINE(name)`, `TEST(name)`, `CHOICE(name)`; `actor/routines.h` gives one finder for each. In `Boss`:
   `move_choice`, `attack_choice`, `struck_choice` are `ActorChoice` (NULL: none), `routine` and the entries of `end_routines` are `ActorTest`.
@@ -170,7 +170,7 @@ Compared with the original (US, in an emulator), by the same script on both side
 - The rings, the item and magic use tried there, the full screen menus, shops, saving and loading, a flight, "The End".
 
 Not done: the 2,045 events one by one, the ending with the staff roll, whole boss fights side by side, the sound, and in Japanese anything beyond
-the title, the prologue and the menus.
+the title, the prologue and the menus, and in French and German everything: these were only looked at on the port.
 
 A "New Game +" has nothing to be compared with but the hack, which was not run: it follows the hack's own texts and tables. On the port alone it was played by chance, in
 hundreds of runs through random doors and in both languages, with the compiler's checks for memory and for undefined results on; and looked at in pictures.

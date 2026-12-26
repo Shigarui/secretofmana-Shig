@@ -113,8 +113,9 @@ it while you play; phones and tablets are held on their side. Here is the flight
 - **Menus at their true width.** The menus are 512 dots wide. The console wove
   two half-wide pictures together to get there; here letters, frames and
   background are drawn whole at that fineness.
-- **English and Japanese in one game.** The pause menu changes the language at
-  any time, in the middle of a talk too.
+- **English, French, German and Japanese in one game,** each in the words of its
+  own cartridge. The pause menu changes the language at any time, in the middle
+  of a talk too.
 - **New Game +.** Beside the game as it was there is a second one with changes
   to combat, magic, items, balance, comforts, pictures and flight, many of them
   inspired by [Secret of Mana, Turbo](#credits): one curated game, with
@@ -149,7 +150,9 @@ at their page, and play it on the original too.
 - **The comparison with the original:** the staff roll, the story's events one by
   one, whole boss fights side by side and the sound have not been compared.
 - **In Japanese** only the title, the prologue and the menus have been compared
-  with the original.
+  with the original, and in **French and German** nothing has: they were looked at
+  in pictures of the port. What the port itself says in them, the pause menu and
+  New Game + for example, is our own translation.
 - **New Game +** has been tried in single scenes, not played through.
 - **Playing it through** from the title to the end by hand.
 - **Where the original reads memory that holds something else,** a few results
@@ -165,8 +168,9 @@ at their page, and play it on the original too.
 ### Playing it: the Builder
 
 [Secret of Mana Builder](builder/README.md) makes the game from your own ROM of
-Secret of Mana (USA), with nothing else to install. If you also have Seiken
-Densetsu 2 (Japan), the game has Japanese as well. You pick what to build for:
+Secret of Mana (USA), with nothing else to install. Seiken Densetsu 2 (Japan) and
+the French and the German Secret of Mana each add their language, if you have
+them too. You pick what to build for:
 
 | The Builder on | builds for |
 |---|---|
@@ -189,7 +193,7 @@ open native/som/build/macos/som.app
 ```
 
 `game.dat` holds data only, turned into the forms the game uses, and is never
-committed. It has Japanese when that ROM is there too
+committed. It has Japanese, French and German when those ROMs are there too
 ([BUILD.md](docs/som/native/BUILD.md)).
 
 ### Checks
@@ -474,5 +478,16 @@ references/Seiken Densetsu 2 (Japan).sfc
     MD5    0836745a2275bad48e0f98a7925fe4a2
 ```
 
-Neither has a copier header. Every tool checks the SHA-1 and refuses any
+The native game alone can use two more, for their languages:
+
+```
+references/Secret of Mana (France) (Rev 1).sfc
+    SHA-1  c1ff73ea67833748dbd4ecd393d3565e3ae1925d     2,097,152 bytes
+    MD5    5e1602019d4e337b9c6a714a6224ba1d
+references/Secret of Mana (Germany).sfc
+    SHA-1  ab8a31bfb4cf0ce19b96893a31442ffbfd8d0beb     2,097,152 bytes
+    MD5    b57303407986c0d28f2d78f931efc59c
+```
+
+None has a copier header. Every tool checks the SHA-1 and refuses any
 other dump.

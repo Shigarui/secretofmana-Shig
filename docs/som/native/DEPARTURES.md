@@ -98,12 +98,14 @@ half, so on a sharp display every stone is seen twice. Here the two are in step.
 - The limit of 22 copies of tiles a frame is gone; a spell that is ready still waits for a frame in which none were sent.
 - Three pads are read, not the five an adapter could carry; the game uses three.
 
-## Two languages
+## Four languages
 
-- One game speaks English and Japanese, and the pause menu changes the language at any time ([PAUSE.md](PAUSE.md)). In Japanese too the rules, prices, maps
-  and enemies are Secret of Mana's; Seiken Densetsu 2 differed in some of them.
-- The title is the same in both languages: the painting (above). Its text's colours move in Japanese alone, as they did.
-- A saved game has the heroes' names in both languages, in bytes the original leaves unused.
+- One game speaks English, French, German and Japanese, and the pause menu changes the language at any time ([PAUSE.md](PAUSE.md)). In all of them the rules, prices, maps
+  and enemies are the American version's; Seiken Densetsu 2 differed in some of them. So is the speed: the European cartridges are made for 50 pictures a second.
+- What French and German say is what their cartridges say, word for word, the abbreviations and the signs of the money among it. What no cartridge has is our own translation: the pause menu, the help
+  for touch, the new choices of the first menu, and the names and texts of a "New Game +" (`SAYS` in `src/system/language.h`, `src/plus/words.inc`).
+- The title is the same in all languages: the painting (above). Its text's colours move in Japanese alone, as they did.
+- A saved game has the heroes' names as they were typed too, and in which language, in bytes the original leaves unused.
 
 ## Mistakes that are put right
 
@@ -136,7 +138,7 @@ the memory of what is thrown away.
 ## What was censored
 
 In both games, and nothing turns it off. The American version took things out of the Japanese one or gave them milder names; the game in English has them again.
-What it says in Japanese is as it was. The words are in `src/plus/uncensored.inc`, the pictures come from the Japanese cartridge while the game is built.
+What it says in Japanese, French and German is as it was; the pictures are the same in all. The words are in `src/plus/uncensored.inc`, the pictures come from the Japanese cartridge while the game is built.
 
 - **Death Machine,** which was Kettle Kin, has its chainsaw and its drill, its own steps with them, and stands higher when it is angry. The American version had given
   it the hammers and the wheel of Kilroy.
@@ -152,7 +154,7 @@ What it says in Japanese is as it was. The words are in `src/plus/uncensored.inc
 - **What is said** in 63 events, the sword's name among it: of killing, dying and executions, prayer, gods and demons, holy water, altars, how Serin died, what was done to the sprite's
   grandfather, and what Thanatos wants of a woman.
 
-Without the Japanese cartridge the words are there and the pictures are not, but for the books' page. All passages of the events were read side by side in both languages. The two versions
+Without the Japanese cartridge the words are there and the pictures are not, but for the books' page. All passages of the events were read side by side in English and Japanese. The two versions
 differ in more than this; what looked like a choice of the translation or a lack of room was left: the Mana Beast is one in Japanese too.
 
 ## In a window that is not 4:3

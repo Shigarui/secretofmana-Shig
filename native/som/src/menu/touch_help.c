@@ -36,10 +36,71 @@ static const char *const english_texts[] = {
     "TAP “OK” TO SET.  TAP “BACK” TO EXIT.\n\n",
     NULL
 };
+static const char *const french_texts[] = {
+    "Nouveau Jeu :   le jeu d'origine, entièrement restauré\n"
+    "Nouveau Jeu + : un jeu et un équilibre inédits, plus corsés\n"
+    "Rejoindre :     jouez entre amis, sur tous les appareils\n"
+    "Fichier :       reprenez une aventure commencée",
+    "Sauvegarder sur un fichier utilisé efface ses données.\n"
+    "Touchez “Sauver” pour sauvegarder et “Retour” pour quitter.",
+    "Glissez sur une jauge pour changer sa couleur. Sur la\n"
+    "fenêtre du haut, glissez de côté pour son motif, de haut\n"
+    "en bas pour son cadre. “OK” : valider. “Retour” : quitter.",
+    "Touchez une lettre pour l'entrer, ou le nom pour l'écrire.\n"
+    "6 lettres maximum pour un nom !\n\n"
+    "Touchez “OK” pour continuer.\n\n",
+    "Touchez un type d'action et un niveau pour la jauge.\n"
+    "Le niveau de la jauge ? Touchez-le, puis touchez “OK”.\n"
+    " 0 1 2 3 4 5 6 7 8",
+    "Vérifiez ici les niveaux/effets des armes.\n"
+    "Touchez une arme pour consulter ses données.\n\n",
+    "Vérifiez ici les niveaux/effets des magies.\n"
+    "Touchez un Elément pour consulter ses données.\n\n",
+    "Touchez une fenêtre pour changer la fonction du bouton.\n"
+    "Touchez la manette du haut pour changer son type.\n"
+    "Touchez “OK” pour valider et “Retour” pour quitter.\n\n",
+    NULL
+};
+static const char *const german_texts[] = {
+    "Neues Spiel:   Das Original, vollständig wiederhergestellt\n"
+    "Neues Spiel +: Neues Spielgefühl, neue Balance, mehr Risiko\n"
+    "Mitspielen:    Spiele mit Freunden auf jedem Gerät\n"
+    "Altes Spiel:   Setze ein früheres Abenteuer fort",
+    "Speicherst Du auf einem alten Spiel, wird dieses gelöscht.\n"
+    "“Sichern”: Speichern     “Zurück”: Menü verlassen",
+    "Ziehe an einem Regler, um seine Farbe zu ändern. Wische\n"
+    "über das Fenster oben: seitwärts für das Muster, auf und ab\n"
+    "für den Rahmen. “OK”: bestätigen  “Zurück”: verlassen",
+    "Tippe auf einen Buchstaben oder auf den Namen, um ihn zu\n"
+    "schreiben. Ein Name kann aus max. 6 Buchstaben bestehen.\n"
+    "Tippe auf “OK”, um fortzufahren.\n\n",
+    "Tippe auf ein Verhalten und auf einen Level.\n"
+    "Bis zu welchem Level aufladen? Antippen, dann auf “OK”.\n"
+    " 0 1 2 3 4 5 6 7 8",
+    "Waffen-Information: Level und Wirkung der Waffen.\n"
+    "Tippe auf eine Waffe, um Infos über sie zu bekommen.\n\n",
+    "Magie-Information: Level und Wirkung der Zauber.\n"
+    "Tippe auf einen Elementargeist, um Infos zu bekommen.\n\n",
+    "Tippe auf ein Fenster, um die Belegung zu ändern.\n"
+    "Tippe auf den Controller oben, um seinen Typ zu ändern.\n"
+    "“OK”: Wahl bestätigen  “Zurück”: Menü verlassen\n\n",
+    NULL
+};
+static const char *const *const texts[LANGUAGES] = { english_texts, japanese_texts, french_texts, german_texts };
 
 /* The name's help for a keyboard; the Japanese screen has none. */
-static const char name_by_keyboard[] =
-    " TYPE A NAME, OR PICK LETTERS WITH THE ARROWS AND SPACE.\n" " NAMES CAN BE UP TO 6 LETTERS LONG.\n" " PRESS RETURN TO CONTINUE.\n\n";
+static const char *const name_by_keyboard[LANGUAGES] = {
+    [ENGLISH] =
+    " TYPE A NAME, OR PICK LETTERS WITH THE ARROWS AND SPACE.\n" " NAMES CAN BE UP TO 6 LETTERS LONG.\n" " PRESS RETURN TO CONTINUE.\n\n",
+    [FRENCH] =
+    "Tapez un nom, ou choisissez avec les flèches et espace.\n"
+    "6 lettres maximum pour un nom !\n\n"
+    "Appuyez sur RETURN pour continuer.\n",
+    [GERMAN] =
+    "Tippe einen Namen oder wähle mit Pfeilen und Leertaste.\n"
+    "Ein Name kann aus max. 6 Buchstaben bestehen.\n"
+    "Drücke RETURN, um fortzufahren.\n\n"
+};
 
 static const char *help_text(int number)
 {
@@ -47,8 +108,8 @@ static const char *help_text(int number)
 
     /* the choice of a game has two choices more than the cartridge's text tells of; ours names no button */
     if (number == HELP_START || told_flag(g.menu_pad, TOLD_BY_TOUCH))
-        return japanese ? japanese_texts[number] : english_texts[number];
-    return !japanese && number == HELP_NAME && told_flag(g.menu_pad, TOLD_BY_KEYBOARD) ? name_by_keyboard : NULL;
+        return texts[language][number];
+    return number == HELP_NAME && told_flag(g.menu_pad, TOLD_BY_KEYBOARD) ? name_by_keyboard[language] : NULL;
 }
 
 void MenuCodes(const char *s, u8 *codes, int most)

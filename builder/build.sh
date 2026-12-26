@@ -16,8 +16,8 @@
 # Each carries the native game (native/som on nativeshvc) for each system it builds for, with none of
 # the cartridges' data: the game reads game.dat, which the Builder's converter
 # (native/som/tools/convert) makes of the player's files. check_payload.py proves that before anything
-# is packed. Both ROMs are needed for that proof, and for the MD5 of what is made
-# of each, which the Builder checks its own against.
+# is packed. All four ROMs are needed for that proof, and for the MD5 of what is
+# made of each, which the Builder checks its own against.
 #
 # All of it, the Builder and nativeshvc too, is built from commits laid out in build/builder, never
 # from the files being worked on: what is given away is what is committed.
@@ -26,8 +26,8 @@
 #        VERSION     MAJOR.MINOR (default: the commit's builder/VERSION). It is the game's version too, and
 #                    Android's version number for it, which must never go down
 #        CLEAN=1     compile everything again, not only what changed since the last run
-#        SOM_ROM_US, SOM_ROM_JP   the two ROMs (default: references/Secret of Mana (USA).sfc and
-#                    references/Seiken Densetsu 2 (Japan).sfc)
+#        SOM_ROM_US, SOM_ROM_JP, SOM_ROM_FR, SOM_ROM_DE   the four ROMs (default: in references/, Secret of Mana (USA).sfc,
+#                    Seiken Densetsu 2 (Japan).sfc, Secret of Mana (France) (Rev 1).sfc and Secret of Mana (Germany).sfc)
 #        NSHVC       nativeshvc's checkout (default: ../nativeshvc)
 #        TOOLCHAINS  the folder with linux/sysroot and linux/appimage (default: ../brally/tools/toolchains)
 #        ANDROID_HOME, ANDROID_NDK_HOME
@@ -58,7 +58,9 @@ TOOLCHAINS=${TOOLCHAINS:-$(cd .. && pwd)/brally/tools/toolchains}
 LLD=$(command -v ld.lld || echo /opt/homebrew/opt/lld/bin/ld.lld)
 ROM_US=${SOM_ROM_US:-$ROOT/references/Secret of Mana (USA).sfc}
 ROM_JP=${SOM_ROM_JP:-$ROOT/references/Seiken Densetsu 2 (Japan).sfc}
-for f in "$ROM_US" "$ROM_JP"; do [ -f "$f" ] || { echo "build.sh: there is no $f" >&2; exit 1; }; done
+ROM_FR=${SOM_ROM_FR:-$ROOT/references/Secret of Mana (France) (Rev 1).sfc}
+ROM_DE=${SOM_ROM_DE:-$ROOT/references/Secret of Mana (Germany).sfc}
+for f in "$ROM_US" "$ROM_JP" "$ROM_FR" "$ROM_DE"; do [ -f "$f" ] || { echo "build.sh: there is no $f" >&2; exit 1; }; done
 if command -v brew >/dev/null; then
     : "${ANDROID_HOME:=$(brew --prefix)/share/android-commandlinetools}"
     : "${ANDROID_NDK_HOME:=$(brew --prefix)/share/android-ndk}"
@@ -209,7 +211,7 @@ if [ -n "$DO_LINUX" ]; then
     cp "$B/payload/android/game.apk" "$D/android.apk"
 fi
 
-# ---- the converter: its lists, and what it makes of each file, and of one or both for the New Game +
+# ---- the converter: its lists, and what it makes of each file, and of the American one or it and the Japanese for the New Game +
 V=$T/native/som/tools/convert
 G=$B/gen
 mkdir -p "$G"
@@ -217,12 +219,16 @@ python3 "$T/native/som/tools/lists.py" "$G/lists.c"
 clang -O2 -Wall -Wextra -I"$V" "$V"/*.c "$G/lists.c" -o "$G/convert"
 "$G/convert" us "$ROM_US" "$G/us.dat" >/dev/null
 "$G/convert" jp "$ROM_JP" "$G/jp.dat" >/dev/null
+"$G/convert" fr "$ROM_FR" "$G/fr.dat" >/dev/null
+"$G/convert" de "$ROM_DE" "$G/de.dat" >/dev/null
 "$G/convert" art "$G/us.dat" "$G/art.dat"
 "$G/convert" art "$G/us.dat" "$G/art_both.dat" "$G/jp.dat"
 cat > "$G/data_md5.h" <<EOF
 /* data_md5.h: made by builder/build.sh */
 #define RB_US_DATA_MD5 "$(md5 -q "$G/us.dat")"
 #define RB_JP_DATA_MD5 "$(md5 -q "$G/jp.dat")"
+#define RB_FR_DATA_MD5 "$(md5 -q "$G/fr.dat")"
+#define RB_DE_DATA_MD5 "$(md5 -q "$G/de.dat")"
 #define RB_ART_MD5 "$(md5 -q "$G/art.dat")"
 #define RB_ART_BOTH_MD5 "$(md5 -q "$G/art_both.dat")"
 EOF
@@ -297,7 +303,8 @@ EOF
 fi
 
 # ---- the proofs: no data of the cartridges in it, no folder of this machine's and not its user's name
-python3 "$S/check_payload.py" --data "$ROM_US" "$ROM_JP" "$G/us.dat" "$G/jp.dat" "$G/art_both.dat" --in "$@"
+python3 "$S/check_payload.py" --data "$ROM_US" "$ROM_JP" "$ROM_FR" "$ROM_DE" \
+    "$G/us.dat" "$G/jp.dat" "$G/fr.dat" "$G/de.dat" "$G/art_both.dat" --in "$@"
 if grep -rlaF -e "$HOME" -e "/$(id -un)/" "$@"; then
     echo "build.sh: those name this machine's folders" >&2
     exit 1

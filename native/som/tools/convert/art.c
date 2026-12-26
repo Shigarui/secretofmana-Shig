@@ -58,7 +58,7 @@ static uint32_t part_of(const char *name)
         if (strcmp(lists->fields[i].name, name) == 0)
             return (uint32_t)i;
     for (int i = 0; i < lists->set_count; i++)
-        if (strcmp(lists->sets[i], name) == 0)
+        if (strcmp(lists->sets[i].name, name) == 0)
             return (uint32_t)(lists->field_count + i);
     fail("there is no such part", name);
     return 0;

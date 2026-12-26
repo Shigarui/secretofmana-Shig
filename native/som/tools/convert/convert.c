@@ -4,9 +4,10 @@
  * item, something that is written in another form. When nothing is left to be read every piece gets its places, and only then the links
  * are written, for only then it is known where everything lies.
  *
- * The file (src/data/data.c reads it), numbers with the low byte first: "SOMGDATA", then u32: format, version (0 us, 1 jp), size
+ * The file (src/data/data.c reads it), numbers with the low byte first: "SOMGDATA", then u32: format, version (enum SomVersion), size
  * of the file, how many tables, sets and routines; place and size of each table in the order of DataTables and of each set in the
- * order of sets.inc; the place of each routine's name; the names, each with a 0; the contents. Places count from the file's start. */
+ * order of sets.inc; the place of each routine's name; the names, each with a 0; the contents. Places count from the file's start.
+ * What a version has not got, as only the language is read of it, has no bytes, and it has no names of routines. */
 #include "convert.h"
 
 #include <setjmp.h>
@@ -66,7 +67,7 @@ struct Part {
     size_t native_size;
 };
 
-bool converting_jp;
+SomVersion converting;
 
 static struct {
     jmp_buf out;
@@ -273,11 +274,10 @@ static int place_among(const char *const *names, int count, const char *name)
 
 static int set_number(const char *name)
 {
-    int number = place_among(now.lists->sets, now.lists->set_count, name);
-
-    if (number < 0)
-        stop("sets.inc has no set %s", name);
-    return number;
+    for (int i = 0; i < now.lists->set_count; i++)
+        if (strcmp(now.lists->sets[i].name, name) == 0)
+            return i;
+    stop("sets.inc has no set %s", name);
 }
 
 static Part *table_named(const char *name)
@@ -711,7 +711,7 @@ static void begin_parts(void)
     now.sets = keep((size_t)lists->set_count * sizeof *now.sets);
     now.tables = keep((size_t)lists->field_count * sizeof *now.tables);
     for (int i = 0; i < lists->set_count; i++)
-        now.sets[i] = (Part){ .name = lists->sets[i], .walker = "sets.inc" };
+        now.sets[i] = (Part){ .name = lists->sets[i].name, .walker = "sets.inc" };
     for (int i = 0; i < lists->field_count; i++)
         now.tables[i] = (Part){ .name = lists->fields[i].name, .walker = "tables.csv", .is_table = true };
 
@@ -755,17 +755,20 @@ static void begin_link_tables(void)
 
 static void run_walkers(void)
 {
-    static const struct { const char *name; void (*walk)(const Source *rom); } walkers[] = {
-        { "actor_core.c", walk_actor_core }, { "actor_scripts.c", walk_actor_scripts }, { "bosses.c", walk_bosses },
-        { "flight.c", walk_flight }, { "map_load.c", walk_map_load }, { "menu_screens.c", walk_menu_screens },
-        { "object_draw.c", walk_object_draw }, { "object_life.c", walk_object_life }, { "object_move.c", walk_object_move },
-        { "ring_look.c", walk_ring_look }, { "rings.c", walk_rings }, { "rules.c", walk_rules },
-        { "save_screens.c", walk_save_screens }, { "scripts.c", walk_scripts }, { "effects.c", walk_effects },
-        { "sound.c", walk_sound }, { "spells.c", walk_spells }, { "text.c", walk_text }, { "title.c", walk_title },
-        { "world.c", walk_world },
+    static const struct { const char *name; void (*walk)(const Source *rom); bool language; } walkers[] = {
+        { "actor_core.c", walk_actor_core, false }, { "actor_scripts.c", walk_actor_scripts, false },
+        { "bosses.c", walk_bosses, false }, { "flight.c", walk_flight, false }, { "map_load.c", walk_map_load, false },
+        { "menu_screens.c", walk_menu_screens, true }, { "object_draw.c", walk_object_draw, false },
+        { "object_life.c", walk_object_life, true }, { "object_move.c", walk_object_move, false },
+        { "ring_look.c", walk_ring_look, true }, { "rings.c", walk_rings, false }, { "rules.c", walk_rules, false },
+        { "save_screens.c", walk_save_screens, true }, { "scripts.c", walk_scripts, false }, { "effects.c", walk_effects, false },
+        { "sound.c", walk_sound, false }, { "spells.c", walk_spells, false }, { "text.c", walk_text, true },
+        { "title.c", walk_title, true }, { "world.c", walk_world, false },
     };
 
     for (int i = 0; i < COUNT(walkers); i++) {
+        if (language_only && !walkers[i].language)
+            continue;
         now.walker = walkers[i].name;
         walkers[i].walk(&now.rom);
     }
@@ -823,6 +826,11 @@ static void check_tables(void)
         const Part *t = &now.tables[i];
         size_t size = t->native_size;
 
+        if (!field->there) {
+            if (t->walked || t->piece_count)
+                stop("the table %s is not one of the language", t->name);
+            continue;
+        }
         now.walker = t->walker;
         if (!t->walked && (t->size == 0 || field->needs_walker))
             stop("no walker makes the table %s", t->name);
@@ -939,7 +947,7 @@ static Bytes join(void)
     const size_t contents_at = names_at + names.count;
     put_bytes(&file, "SOMGDATA", 8);
     put32(&file, FORMAT);
-    put32(&file, converting_jp);
+    put32(&file, converting);
     put32(&file, (uint32_t)(contents_at + contents.count));
     put32(&file, (uint32_t)lists->field_count);
     put32(&file, (uint32_t)lists->set_count);
@@ -969,8 +977,8 @@ static Bytes run(const uint8_t *data)
     begin_link_tables();
     now.walker = "sets.inc";
     for (int i = 0; i < now.lists->set_count; i++)
-        if (!now.sets[i].walked)
-            stop("no walker makes the set %s", now.sets[i].name);
+        if (now.sets[i].walked != (now.lists->sets[i].there != 0))
+            stop("%s the set %s", now.sets[i].walked ? "a walker makes" : "no walker makes", now.sets[i].name);
     follow_all();
     for (int i = 0; i < now.lists->field_count; i++)
         lay_out(&now.tables[i]);
@@ -986,7 +994,7 @@ static Bytes run(const uint8_t *data)
     return join();
 }
 
-uint8_t *som_convert(const uint8_t *rom, int jp, size_t *count, char *why, size_t room, void (*note)(const char *text))
+uint8_t *som_convert(const uint8_t *rom, SomVersion version, size_t *count, char *why, size_t room, void (*note)(const char *text))
 {
     uint8_t *volatile made = NULL;
 
@@ -995,8 +1003,8 @@ uint8_t *som_convert(const uint8_t *rom, int jp, size_t *count, char *why, size_
     now.room = room;
     now.note = note;
     now.walker = "convert.c";
-    now.lists = &som_lists[jp != 0];
-    converting_jp = jp != 0;
+    now.lists = &som_lists[version];
+    converting = version;
     if (setjmp(now.out) == 0) {
         Bytes file = run(rom);
 

@@ -3,7 +3,8 @@
  * The builder turns the player's own cartridge ROM into a build of the native game (native/som).
  * The code ships inside the builder, built with none of the cartridges' data in it. The data comes
  * from what the player provides, each file checked by MD5: Secret of Mana (USA), which the game is;
- * with it, for those who have it, Seiken Densetsu 2 (Japan) for the Japanese language. The converter
+ * with it, for those who have them, Seiken Densetsu 2 (Japan) and the French and the German Secret of
+ * Mana for their languages. The converter
  * (native/som/tools/convert), which is part of the builder, turns them into one game.dat, with the
  * pictures of the New Game + that it makes of theirs, and that goes into the build beside the game.
  * The result needs none of them.
@@ -29,14 +30,14 @@ extern "C" {
 #define RB_PRODUCT "Secret of Mana Builder"
 #define RB_GAME "Secret of Mana"
 
-/* what the player provides: the first is needed, the other adds to it */
-enum { RB_ROM_US, RB_ROM_JP, RB_FILES };
+/* what the player provides: the first is needed, each other adds its language. The order is game.dat's, enum SomVersion */
+enum { RB_ROM_US, RB_ROM_JP, RB_ROM_FR, RB_ROM_DE, RB_FILES };
 /* what the build is for */
 enum { RB_MACOS, RB_IOS, RB_WINDOWS, RB_LINUX, RB_ANDROID, RB_TARGETS };
 
 typedef void (*rb_progress)(void *ctx, double fraction, const char *status);
 
-const char *rb_file_name(int file);           /* "Secret of Mana (USA)" / "Seiken Densetsu 2 (Japan)" */
+const char *rb_file_name(int file);           /* "Secret of Mana (USA)", "Seiken Densetsu 2 (Japan)", ... */
 const char *rb_file_title(int file);          /* the same with what it is, for its line on the page */
 const char *rb_file_md5(int file);
 const char *rb_target_name(int target);       /* "Mac" / "iPhone and iPad" / "Windows" / "Linux" / "Android" */

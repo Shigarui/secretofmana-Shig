@@ -2,6 +2,7 @@
 #ifndef SOM_ENGINE_EVENTS_H
 #define SOM_ENGINE_EVENTS_H
 
+#include "system/language.h"
 #include "system/state.h"
 
 /* The numbers EventStart takes. */
@@ -26,8 +27,8 @@ bool EventBeforeFlight(void);           /* the party is to fly off and has to wa
 bool EventButtonCame(void);             /* the running event waits for a button, and it has been pressed */
 
 /* The language turns (system/language.c), if it can: the page that waits for a button is told again. */
-bool EventCanTurnLanguage(void);
-void EventTurnLanguage(void);
+bool EventCanTurnLanguage(Language to);
+void EventTurnLanguage(Language to);
 
 /* The text of the running event, or without an event the messages of the fight; in every frame. */
 void EventTextStep(void);

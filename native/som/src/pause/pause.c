@@ -431,7 +431,7 @@ static PauseSays choose(int item)
         touch_wish_for(WISH_LEAVE, PlayerHero(player_here()));
         return PAUSE_GAME_RUNS;
     case ITEM_LANGUAGE:
-        language_want(!language_wanted());
+        language_want(language_next());
         settings_save();
         break;
     case ITEM_CONTROLS:
@@ -571,21 +571,26 @@ static void say_prompt(char lines[PROMPT_LINES][sizeof ((PanelLook *)0)->prompt[
     char menu_button[24];
 
     if (menu.player > 0 && !by_controller)
-        snprintf(lines[0], SIZE, japanese ? "プレイヤー%dのコントローラーがない" : "CONNECT PLAYER %d'S CONTROLLER.", menu.player + 1);
+        snprintf(lines[0], SIZE, SAYS("CONNECT PLAYER %d'S CONTROLLER.", "プレイヤー%dのコントローラーがない",
+                                      "Branchez la manette du joueur %d.", "Schließe den Controller von Spieler %d an."), menu.player + 1);
     else if (menu.player > 0 || TOUCH_DEVICE)
-        snprintf(lines[0], SIZE, japanese ? "「%s」のボタンを押す" : "PRESS A BUTTON FOR “%s”.", name);
+        snprintf(lines[0], SIZE, SAYS("PRESS A BUTTON FOR “%s”.", "「%s」のボタンを押す",
+                                      "Appuyez sur un bouton pour “%s”.", "Drücke einen Knopf für “%s”."), name);
     else if (by_controller)
-        snprintf(lines[0], SIZE, japanese ? "「%s」のキーかボタンを押す" : "PRESS A KEY OR BUTTON FOR “%s”.", name);
+        snprintf(lines[0], SIZE, SAYS("PRESS A KEY OR BUTTON FOR “%s”.", "「%s」のキーかボタンを押す",
+                                      "Une touche ou un bouton pour “%s” ?", "Drücke Taste oder Knopf für “%s”."), name);
     else
-        snprintf(lines[0], SIZE, japanese ? "「%s」のキーを押す" : "PRESS A KEY FOR “%s”.", name);
+        snprintf(lines[0], SIZE, SAYS("PRESS A KEY FOR “%s”.", "「%s」のキーを押す",
+                                      "Appuyez sur une touche pour “%s”.", "Drücke eine Taste für “%s”."), name);
     if (by_controller) {
         on_controller_name(menu.player, NSHVC_CTL_MENU, menu_button, sizeof menu_button);
         if (!TOUCH_DEVICE)
-            snprintf(lines[1], SIZE, japanese ? "ESCAPEか%sで戻る" : "PRESS ESCAPE OR %s TO CANCEL.", menu_button);
+            snprintf(lines[1], SIZE, SAYS("PRESS ESCAPE OR %s TO CANCEL.", "ESCAPEか%sで戻る",
+                                          "ESCAPE ou %s pour annuler.", "Abbrechen mit ESCAPE oder %s."), menu_button);
         else
-            snprintf(lines[1], SIZE, japanese ? "%sで戻る" : "PRESS %s TO CANCEL.", menu_button);
+            snprintf(lines[1], SIZE, SAYS("PRESS %s TO CANCEL.", "%sで戻る", "%s pour annuler.", "Abbrechen mit %s."), menu_button);
     } else {
-        snprintf(lines[1], SIZE, japanese ? "ESCAPEで戻る" : "PRESS ESCAPE TO CANCEL.");
+        snprintf(lines[1], SIZE, SAYS("PRESS ESCAPE TO CANCEL.", "ESCAPEで戻る", "ESCAPE pour annuler.", "Abbrechen mit ESCAPE."));
     }
 }
 
@@ -610,7 +615,7 @@ static void look_at_panel(PanelLook *look)
     look->full_screen = full_screen_on();
     look->hosting = session_state() == SESSION_HOSTS;
     look->guests = session_guests() > 0;
-    look->in_japanese = japanese;
+    look->language = language;
     look->opening = menu.opening;
     for (int item = 0; item < BUTTONS; item++) {
         if (menu.player == 0 && controls_last_by_keyboard() && !TOUCH_DEVICE)

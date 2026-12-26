@@ -7,16 +7,16 @@
 #include "plus/plus.h"
 
 /* A table of one version's copy, behind which there is room for more rows. */
-#define PLUS_TABLE(type, language, name) ((type *)(void *)data_copy(language, DATA_TABLE_PART(name), &(u32){ 0 }))
+#define PLUS_TABLE(type, l, name) ((type *)(void *)data_copy(l, DATA_TABLE_PART(name), &(u32){ 0 }))
 
 /* A place for so many bytes behind a set, which begins at `*offset` of it. */
-u8 *plus_take_room(bool in_japanese, DataSet set, u32 bytes, u32 *offset);
+u8 *plus_take_room(Language l, DataSet set, u32 bytes, u32 *offset);
 
 /* ---- spells: before and after the numbers, and the names before and after the words ---- */
 void plus_leave_spells(void);
 void plus_put_spells(void);
-void plus_leave_spell_names(int language);
-void plus_put_spell_names(int language);
+void plus_leave_spell_names(Language l);
+void plus_put_spell_names(Language l);
 
 /* ---- items ---- */
 void plus_put_items(void);

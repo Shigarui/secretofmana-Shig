@@ -2,9 +2,9 @@
 
 `native/som` is the game as C on [nativeshvc](https://github.com/jeff-strutb/nativeshvc), whose checkout is expected beside this one.
 Run everything from the root of the repository. To play, use the [Builder](../../../builder/README.md) instead: it needs none of this.
-**State: one build has both languages. The Builder makes it for macOS, Windows, Linux, iOS and Android; the first three play the same recorded keys with the same sound
+**State: one build has all four languages. The Builder makes it for macOS, Windows, Linux, iOS and Android; the first three play the same recorded keys with the same sound
 and picture, the two for phones were built and not started since.
-The game in English has been compared with the original in part; in Japanese its title, prologue and menus have.** What was compared and what is open is in [PLAN.md](PLAN.md),
+The game in English has been compared with the original in part; in Japanese its title, prologue and menus have; in French and German nothing has.** What was compared and what is open is in [PLAN.md](PLAN.md),
 "State of the testing".
 
 ## 1. The game's data, from your own cartridge
@@ -17,20 +17,24 @@ python3 native/som/tools/convert.py
 ```
 
 The American cartridge is needed; the Japanese one adds the game's Japanese texts, letters and screens, and the pictures that were censored
-([DEPARTURES.md](DEPARTURES.md)). Without it the game is the same but for these, in English alone, and the pause menu offers no language.
+([DEPARTURES.md](DEPARTURES.md)). The French and the German one add their texts, letters and screens. Each can be left out: the game is the same but for what it adds, and
+with the American one alone the pause menu offers no language.
 
 | Version | File in `references/` | SHA-1 |
 |---|---|---|
 | Secret of Mana (USA) | `Secret of Mana (USA).sfc` | `8133041a363e3cc68cedef40b49b6d20d03c505d` |
 | Seiken Densetsu 2 (Japan) | `Seiken Densetsu 2 (Japan).sfc` | `b78a9a844d165345631cea1b5246c8fcbcdbc162` |
+| Secret of Mana (France) (Rev 1) | `Secret of Mana (France) (Rev 1).sfc` | `c1ff73ea67833748dbd4ecd393d3565e3ae1925d` |
+| Secret of Mana (Germany) | `Secret of Mana (Germany).sfc` | `ab8a31bfb4cf0ce19b96893a31442ffbfd8d0beb` |
 
-The converter also makes the pictures of a "New Game +" of the two ([PLUS.md](PLUS.md)); nothing else is needed for them.
+The converter also makes the pictures of a "New Game +" of the first two ([PLUS.md](PLUS.md)); nothing else is needed for them.
 
-Files elsewhere are given as arguments, in this order. `game.dat` is the American cartridge's data, with the Japanese one's and the pictures of the "New Game +" behind it.
+Files elsewhere are given as arguments, in any order. `game.dat` is the American cartridge's data, with that of the others and the pictures of the "New Game +" behind it.
+Of the French and the German cartridge it has the language alone: the parts that `languages.inc` names, and the events.
 
-What the Japanese data is used for says `src/data/languages.inc`; the rules, maps, events and enemies are the American version's in both languages. What is said in
-an event is in `src/data/event_texts.inc`: which passage of the Japanese event stands for which of the American one. It is made by
-`tools/event_texts.py US.dat JP.dat` from the two converted files, and needs that only when the converter gives the events another form.
+What the data of the other languages is used for says `src/data/languages.inc`; the rules, maps, events and enemies are the American version's in all of them. What is said in
+an event is in `src/data/event_texts.inc`: which passage of the Japanese, French and German event stands for which of the American one. It is made by
+`tools/event_texts.py game.dat` from a file with all four, and needs that only when the converter gives the events another form.
 
 ## 2. The game
 

@@ -303,7 +303,7 @@ static void give_up_state(Peer *peer)
 /* The largest view of all, who sits where, and the language that the host has chosen for all. */
 static void set_seats(Seats s)
 {
-    s.in_japanese = language_wanted();
+    s.language = (u8)language_wanted();
     s.view_x = (s16)view.x;
     s.view_y = (s16)view.y;
     for (int i = 1; i < MACHINES; i++) {
@@ -395,7 +395,7 @@ static s32 first_step;                  /* each time a host begins it is with hi
 
 static void begin_steps(void)
 {
-    Seats alone = { .view_x = (s16)view.x, .view_y = (s16)view.y, .in_japanese = language_wanted() };
+    Seats alone = { .view_x = (s16)view.x, .view_y = (s16)view.y, .language = (u8)language_wanted() };
 
     nshvc_ahead_set(0);
     save_wait_to_write(true);
@@ -504,7 +504,7 @@ static HostedGame hosted(void)
 
     if (game_is_played())
         last.shown = save_shown_now();
-    last.in_japanese = language_of_game();
+    last.language = language_of_game();
     last.seats = (u8)(room < 0 ? 0 : room);
     last.taken = (u8)session_guests();
     return last;

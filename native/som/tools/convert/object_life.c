@@ -195,13 +195,14 @@ void walk_object_life(const Source *rom)
 {
     static const char *const starts[][2] = { { "event_starts_low", "EVENTS_FIRST" }, { "event_starts_high", "EVENTS_SECOND" } };
 
-    set_stretch(out_set("EVENTS_FIRST", event), 0xC90800, VER(0xC9F2D6, 0xC9FD7B));
-    set_stretch(out_set("EVENTS_SECOND", event), 0xCA0C02, VER(0xCA98E0, 0xCA57AB));
+    set_stretch(out_set("EVENTS_FIRST", event), 0xC90800, VER_EACH(0xC9F2D6, 0xC9FD7B, 0xC9C399, 0xC9CE81));
+    set_stretch(out_set("EVENTS_SECOND", event), 0xCA0C02, VER_EACH(0xCA98E0, 0xCA57AB, 0xCA81D3, 0xCA85EC));
     for (int n = 0; n < COUNT(starts); n++) {
         Part *table = out_table(starts[n][0], 0);
 
         for (int i = 0; i < table_count(table); i++)
             link_to(table, table_at(table, i), near_to(table_at(table, i), u16_at(table_source(table), table_at(table, i))), starts[n][1], 2);
     }
-    map_objects(rom, out_set("MAP_OBJECTS", NULL));
+    if (!language_only)
+        map_objects(rom, out_set("MAP_OBJECTS", NULL));
 }

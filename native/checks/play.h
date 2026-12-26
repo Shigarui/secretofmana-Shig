@@ -29,7 +29,7 @@
  * without;
  *                             PIECE:X:Y where on it, in hundredths; at:X:Y a place of the original's screen; on the port alone
  *   rest PIECE, lift          another finger, which stays where it is until it is lifted
- *   language english, language japanese   as chosen in the pause menu; on the port alone
+ *   language english, japanese, french, german   as chosen in the pause menu; on the port alone
  *   every N                   from here on a picture every N frames (0: none)
  *   ready                     here a side that can keeps its state, and begins with it the next time
  *   repeat N ... end
@@ -50,7 +50,7 @@ void side_quick_save(const char *name);
 void side_quick_load(void);
 void side_quick_hold(int held);
 void side_net(const char *what);
-void side_language(int japanese);
+void side_language(int language);          /* 0 to 3 as in the script's line above: system/language.h */
 void side_touch(int finger, const char *where);  /* NULL: it is lifted */
 int side_kept(void);            /* whether a state from `ready` has been taken up */
 void side_keep(void);

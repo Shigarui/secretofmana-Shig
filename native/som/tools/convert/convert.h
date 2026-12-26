@@ -16,8 +16,13 @@
 typedef int64_t Place;
 #define NOWHERE ((Place)-1)
 
-extern bool converting_jp;                      /* the version being converted */
+extern SomVersion converting;                   /* the version being converted */
+#define converting_jp (converting == SOM_JP)
 #define VER(us, jp) (converting_jp ? (jp) : (us))
+/* Of the others only the language is read: a walker that makes nothing of it does not run, and one that makes other things as
+   well leaves these out. */
+#define language_only (converting >= SOM_FR)
+#define VER_EACH(us, jp, fr, de) ((Place[SOM_VERSIONS]){ us, jp, fr, de }[converting])
 
 /* ---- mistakes: the conversion ends here ---- */
 _Noreturn void stop(const char *format, ...)

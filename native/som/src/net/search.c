@@ -112,7 +112,7 @@ void put_hosted(Packet *p, const HostedGame *h)
     put32(p, h->shown.money);
     put8(p, h->shown.place);
     put8(p, h->shown.mana);
-    put8(p, h->shown.plus | h->in_japanese << 1);
+    put8(p, (u8)(h->shown.plus | h->language << 1));
     put8(p, h->seats);
     put8(p, h->taken);
 }
@@ -138,7 +138,7 @@ void get_hosted(Packet *p, HostedGame *h)
     h->shown.mana = get8(p);
     marks = get8(p);
     h->shown.plus = marks & 1;
-    h->in_japanese = marks >> 1 & 1;
+    h->language = marks >> 1 & 3;
     h->seats = get8(p);
     h->taken = get8(p);
     if (h->seats >= MACHINES || h->taken >= MACHINES)

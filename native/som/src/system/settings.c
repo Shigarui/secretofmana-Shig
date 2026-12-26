@@ -6,7 +6,7 @@
 #include "system/language.h"
 
 /* The file: its form's number, full screen, the keys, each player's buttons, low byte first, a byte that counts for nothing now, and the
-   language, 1 for Japanese. Older ones end before one of the last two. One of another form or length, or with bindings that cannot stand,
+   Language. Older ones end before one of the last two. One of another form or length, or with bindings that cannot stand,
    is left alone, and everything is as at first. */
 enum { FORM = 1, HEAD = 2, OLD_SIZE = HEAD + BUTTONS + PLAYERS * BUTTONS * 2, FILE_SIZE = OLD_SIZE + 2 };
 static const char FILE_NAME[] = "options";
@@ -27,12 +27,12 @@ void settings_save(void)
             *to++ = (u8)(b->on_controller[player][i] >> 8);
         }
     }
-    file[FILE_SIZE - 1] = language_wanted();
+    file[FILE_SIZE - 1] = (u8)language_wanted();
     nshvc_save_write(FILE_NAME, file, sizeof file);
 }
 
 /* Returns the language. */
-static bool load(void)
+static Language load(void)
 {
     u8 file[FILE_SIZE + 1];
     const u8 *from = file + HEAD;
@@ -40,7 +40,7 @@ static bool load(void)
     int size = (int)nshvc_save_read(FILE_NAME, file, sizeof file);
 
     if (size < OLD_SIZE || size > FILE_SIZE || file[0] != FORM)
-        return false;
+        return ENGLISH;
     for (int i = 0; i < BUTTONS; i++)
         b.keys[i] = *from++;
     for (int player = 0; player < PLAYERS; player++) {
@@ -49,7 +49,7 @@ static bool load(void)
     }
     if (bindings_take(&b))
         full_screen = file[1] != 0;
-    return size == FILE_SIZE && file[FILE_SIZE - 1] == 1;
+    return size == FILE_SIZE && file[FILE_SIZE - 1] < LANGUAGES ? file[FILE_SIZE - 1] : ENGLISH;
 }
 
 void settings_open(void)

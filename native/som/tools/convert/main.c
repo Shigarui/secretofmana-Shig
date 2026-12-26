@@ -1,5 +1,5 @@
-/* main.c: the converter as a command, for tools/convert.py: convert us|jp ROM OUTPUT, or for the pictures of the
-   "New Game +" convert art US_DATA OUTPUT [JP_DATA], with what the first form made of the ROMs. */
+/* main.c: the converter as a command, for tools/convert.py: convert us|jp|fr|de ROM OUTPUT, or for the pictures of
+   the "New Game +" convert art US_DATA OUTPUT [JP_DATA], with what the first form made of the ROMs. */
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,6 +8,17 @@
 #include "som_convert.h"
 
 static void note(const char *text) { puts(text); }
+
+/* SOM_VERSIONS: none has this name. */
+static SomVersion version_named(const char *name)
+{
+    static const char *const names[SOM_VERSIONS] = { "us", "jp", "fr", "de" };
+    int version = 0;
+
+    while (version < SOM_VERSIONS && strcmp(names[version], name) != 0)
+        version++;
+    return (SomVersion)version;
+}
 
 /* A whole file; ends the program if it is not there. */
 static uint8_t *read_file(const char *name, size_t *size)
@@ -33,7 +44,7 @@ static uint8_t *convert(const char *version, const char *name, size_t *size, cha
     uint8_t *rom = read_file(name, size), *made = NULL;
 
     if (*size == SOM_ROM_BYTES)
-        made = som_convert(rom, strcmp(version, "jp") == 0, size, why, room, note);
+        made = som_convert(rom, version_named(version), size, why, room, note);
     else
         snprintf(why, room, "%s is not 2 MB", name);
     free(rom);
@@ -57,8 +68,8 @@ int main(int count, char **words)
     size_t size;
     const bool art = (count == 4 || count == 5) && strcmp(words[1], "art") == 0;
 
-    if (!art && (count != 4 || (strcmp(words[1], "us") && strcmp(words[1], "jp")))) {
-        fputs("convert us|jp ROM OUTPUT\nconvert art US_DATA OUTPUT [JP_DATA]\n", stderr);
+    if (!art && (count != 4 || version_named(words[1]) == SOM_VERSIONS)) {
+        fputs("convert us|jp|fr|de ROM OUTPUT\nconvert art US_DATA OUTPUT [JP_DATA]\n", stderr);
         return 2;
     }
 

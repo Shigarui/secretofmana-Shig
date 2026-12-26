@@ -41,9 +41,9 @@ The game fills a window or a screen of 8:7 or wider, is played with keys, contro
 
 ### What the game has
 - **Native, with no emulation**: menus at their full width, no loading, no sprite limit, and the picture fills a window or screen of 8:7 or wider. Phones and tablets are held on their side.
-- **English and Japanese in one game.** Give the Builder the Japanese ROM as well, and the pause menu switches the language at any time.
+- **English, French, German and Japanese in one game**, each in the words of its own cartridge. Give the Builder the ROMs of the languages you want besides the American one, and the pause menu switches between them at any time.
 - **New Game +**, beside the game as it was: one curated game with changes to combat, magic, items, balance, comforts, pictures and flight, many of them inspired by the hack [Secret of Mana, Turbo](${REPO}/blob/$REV/README.md#credits), by keys, controller or touch.
-- **Play together over the local network**, two or three machines, each with its own picture: Host in the pause menu, once the party has a second member, and Join Game on the first menu. All need the same version of the game; the systems can differ ([how it works](${REPO}/blob/$REV/docs/som/native/NETWORK.md)).
+- **Play together over the local network**, two or three machines, each with its own picture: Host in the pause menu, once the party has a second member, and Join Game on the first menu. All need the same version of the game, built from the same ROMs; the systems can differ ([how it works](${REPO}/blob/$REV/docs/som/native/NETWORK.md)).
 - **Maps go on past their edges** in wide windows, made of their own ground, woods and rivers.
 - **Sound effects do not cut into the music**: every effect has voices of its own.
 - **Bugs of the original put right**, in both games ([the list](${REPO}/blob/$REV/docs/som/native/DEPARTURES.md)).
@@ -70,7 +70,9 @@ The game's data is copyrighted, so the Builder does not include it: you provide 
 | File | | MD5 |
 |---|---|---|
 | Secret of Mana (USA), ROM of 2 MB | needed | \`10a894199a9adc50ff88815fd9853e19\` |
-| Seiken Densetsu 2 (Japan), ROM of 2 MB | adds Japanese | \`0836745a2275bad48e0f98a7925fe4a2\` |
+| Seiken Densetsu 2 (Japan), ROM of 2 MB | adds Japanese, and the pictures the US version censored | \`0836745a2275bad48e0f98a7925fe4a2\` |
+| Secret of Mana (France) (Rev 1), ROM of 2 MB | adds French | \`5e1602019d4e337b9c6a714a6224ba1d\` |
+| Secret of Mana (Germany), ROM of 2 MB | adds German | \`b57303407986c0d28f2d78f931efc59c\` |
 
 A ROM with a copier's header (512 bytes more) is taken as well.
 

@@ -1,6 +1,7 @@
-/* The parts of the data that belong to the language (system/language.h): in Japanese they are those of the other cartridge. All else is
-   the American one's in both; what is said in the events is found another way (engine/event_language.h). LANGUAGE_TABLE(field of
-   DataTables), LANGUAGE_SET(NAME of sets.inc). */
+/* The parts of the data that belong to the language (system/language.h): in each they are those of its own cartridge. All else is
+   the American one's in all; what is said in the events is found another way (engine/event_language.h). LANGUAGE_TABLE(field of
+   DataTables), LANGUAGE_SET(NAME of sets.inc).
+   Of the French and the German cartridge the converter reads these and the events alone (tools/lists.py). */
 
 /* what is written, and where it is found */
 LANGUAGE_TABLE(ailment_name_pointers)
@@ -57,3 +58,5 @@ LANGUAGE_SET(TITLE_TABLES)
 LANGUAGE_SET(TITLE_PROLOGUE)
 LANGUAGE_SET(TITLE_MAKERS)
 LANGUAGE_SET(TITLE_LETTERS)
+LANGUAGE_SET(TITLE_PICTURE_TILES)
+LANGUAGE_SET(STAFF_ROLL_LETTERS)

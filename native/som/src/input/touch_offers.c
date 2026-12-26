@@ -23,8 +23,6 @@
 #include "title/title.h"
 #include "system/language.h"
 
-#define SAYS(in_english, in_japanese) (japanese ? (in_japanese) : (in_english))
-
 /* A menu that fills the screen can stand over a ring, and a ring over an event. */
 TouchScene touch_scene(int player)
 {
@@ -240,7 +238,7 @@ static void offer_in_menu(TouchOffers *o)
         offer(o, TOUCH_ERASE, true);
         return;
     case MENU_SCREEN_SAVE_CONFIRM:
-        offer_as(o, TOUCH_DONE, true, SAYS("SAVE", "セーブ"));
+        offer_as(o, TOUCH_DONE, true, SAYS("SAVE", "セーブ", "Sauver", "Sichern"));
         break;
     case MENU_SCREEN_ACTION_GRID: case MENU_SCREEN_WINDOW_EDIT: case MENU_SCREEN_CONTROLLER_EDIT:
         offer(o, TOUCH_DONE, true);
@@ -249,15 +247,15 @@ static void offer_in_menu(TouchOffers *o)
         o->hero = &g.actors[g.menu_character];
         offer_others(o, is_shown_too);
         if (plus(PLUS_NEW_FULLSCREEN_MENU_CONTROLS))
-            offer_as(o, TOUCH_SWITCH, true, SAYS("SKILLS", "レベル"));
+            offer_as(o, TOUCH_SWITCH, true, SAYS("SKILLS", "レベル", "Niveaux", "Level"));
         break;
     case MENU_SCREEN_WEAPON_SKILL:
         if (g.menu_character != BOY)            /* he has no magic */
-            offer_as(o, TOUCH_SWITCH, true, SAYS("MAGIC", "魔法"));
+            offer_as(o, TOUCH_SWITCH, true, SAYS("MAGIC", "魔法", "Magies", "Zauber"));
         offer_from_skills(o);
         break;
     case MENU_SCREEN_MAGIC_SKILL:
-        offer_as(o, TOUCH_SWITCH, true, SAYS("WEAPON", "武器"));
+        offer_as(o, TOUCH_SWITCH, true, SAYS("WEAPON", "武器", "Armes", "Waffen"));
         offer_from_skills(o);
         break;
     default:
@@ -276,7 +274,7 @@ static void offer_in_flight(TouchOffers *o)
     offer(o, TOUCH_RISE, steers);
     offer(o, TOUCH_SINK, steers);
     offer(o, TOUCH_MAP, steers);
-    offer_as(o, TOUCH_SWITCH, steers, SAYS("VIEW", "みかた"));
+    offer_as(o, TOUCH_SWITCH, steers, SAYS("VIEW", "みかた", "Vue", "Sicht"));
     o->other = plus(PLUS_ENHANCED_WORLD_MAP) ? BUTTON_Y : BUTTON_R;
 }
 
@@ -287,7 +285,7 @@ static void offer_on_world_map(TouchOffers *o)
     offer_stick(o);
     offer(o, TOUCH_BACK, true);
     o->back = BUTTON_B;
-    offer_as(o, TOUCH_SWITCH, true, globe ? SAYS("MAP", "ちず") : SAYS("GLOBE", "ちきゅう"));
+    offer_as(o, TOUCH_SWITCH, true, globe ? SAYS("MAP", "ちず", "Carte", "Karte") : SAYS("GLOBE", "ちきゅう", "Globe", "Globus"));
     o->other = globe ? BUTTON_R : BUTTON_L;
 }
 

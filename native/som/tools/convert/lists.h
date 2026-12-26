@@ -5,11 +5,19 @@
 
 #include <stdint.h>
 
+#include "som_convert.h"
+
 typedef struct ListField {          /* a field of DataTables, in its order */
     const char *name;
     int entry;                      /* the bytes of what it points to */
     int needs_walker;               /* its type is a link or a place on the screen */
+    int there;                      /* 0: this version's file has nothing of it */
 } ListField;
+
+typedef struct ListSet {            /* a line of sets.inc */
+    const char *name;
+    int there;
+} ListSet;
 
 typedef struct ListTable {          /* a line of tables.csv */
     const char *name;
@@ -33,10 +41,11 @@ typedef struct Lists {
     const ListTable *tables;
     const ListLink *links;
     const ListRoutine *routines;
-    const char *const *sets, *const *tile_sets, *const *routine_names;
+    const ListSet *sets;
+    const char *const *tile_sets, *const *routine_names;
     int field_count, table_count, link_count, routine_count, set_count, tile_set_count, routine_name_count;
 } Lists;
 
-extern const Lists som_lists[2];    /* us, jp */
+extern const Lists som_lists[SOM_VERSIONS];
 
 #endif

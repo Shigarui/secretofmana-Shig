@@ -4,8 +4,8 @@
 
 const char *rb_what(void)
 {
-    return "This makes a native build of Secret of Mana from your own copy of it, with English and Japanese in one game. Choose what to "
-           "build it for.";
+    return "This makes a native build of Secret of Mana from your own copy of it, in English and, with "
+           "their ROMs, in Japanese, French and German, all in one game. Choose what to build it for.";
 }
 
 const char *rb_target_what(int target)
@@ -30,7 +30,9 @@ const char *rb_file_adds(int file)
 {
     switch (file) {
     case RB_ROM_US: return "Needed: the game itself.";
-    default: return "If you have it: adds Japanese, which the pause menu switches to while playing.";
+    case RB_ROM_JP: return "If you have it: adds Japanese, which the pause menu switches to while playing.";
+    case RB_ROM_FR: return "If you have it: adds French, in the same way.";
+    default: return "If you have it: adds German, in the same way.";
     }
 }
 

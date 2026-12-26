@@ -129,7 +129,10 @@ static void RingCaptionMagicPoints(u8 *to)
     } else {
         to = PUT(to, COLUMN, japanese ? 0x0A : 0x15);
     }
-    to = PUT(to, japanese ? 0x68 : 0xA7, japanese ? 0xFB : 0xAA);
+    if (language == FRENCH)                     /* PM; the others have MP */
+        to = PUT(to, 0xAA, 0xA7);
+    else
+        to = PUT(to, japanese ? 0x68 : 0xA7, japanese ? 0xFB : 0xAA);
     to = RingWriteFirstNumber(to, hero->magic_points);
     RingWriteSecondNumber(to, hero->magic_points_most);
 }

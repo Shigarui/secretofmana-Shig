@@ -2,7 +2,7 @@
 """check_payload.py: prove that what the Builder ships carries none of the cartridges' data.
 
 The game is built without its data: the code is ours, and the data is converted from the player's files when
-a game is built. This takes both ROMs and what the converter makes of them (game.dat) in windows of 32 bytes,
+a game is built. This takes the ROMs and what the converter makes of them (game.dat) in windows of 32 bytes,
 keeps those with enough different bytes to mean something, and fails if one is found in any file of
 the payload. A window that is all text is passed over.
 

@@ -12,6 +12,14 @@ static const char words[] =
     "  GAME  SELECT  "
     "         NEW GAME         " "        NEW GAME +        "
     "        JOIN GAME         " "        GAME FILE         ";
+static const char french_words[] =
+    "  Votre Choix   "
+    "       Nouveau Jeu        " "      Nouveau Jeu +       "
+    "        Rejoindre         " "         Fichier          ";
+static const char german_words[] =
+    " Welches Spiel? "
+    "       Neues Spiel        " "      Neues Spiel +       "
+    "        Mitspielen        " "       Altes Spiel        ";
 static const char japanese_words[] =
     "ゲームセレクト "
     "   ニューゲーム    " "   ニューゲーム+   "
@@ -24,7 +32,7 @@ const u8 *StartScreenWords(void)
     enum { MOST = 160 };
     static KEEP u8 codes[MOST];
 
-    MenuCodes(japanese ? japanese_words : words, codes, sizeof codes);
+    MenuCodes(SAYS(words, japanese_words, french_words, german_words), codes, sizeof codes);
     return codes;
 }
 

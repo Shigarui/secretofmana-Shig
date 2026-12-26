@@ -50,8 +50,8 @@ void MenuSendBackground(void)
  * @routine C0:20E4 MenuSendColorsFor
  * @routine C0:212F MenuColorsExchange
  * WHAT IT DOES: Sets the menu's first 32 colours: the background's own first one, then eight palettes of three. The American
- * version gives four of them others when the menu was opened as number 4 or 5; one of these stays, with the buttons' colours of the other
- * version.
+ * version alone gives four of them others when the menu was opened as number 4 or 5; one of these stays, with the buttons' colours of the
+ * Japanese version.
  */
 void MenuSendColors(int opened_for)
 {
@@ -61,7 +61,7 @@ void MenuSendColors(int opened_for)
     colours[0] = data.background_colors[0];
     for (int i = 0; i < PALETTES; i++)
         set_three(colours, i, i);
-    if (!japanese && (opened_for == 4 || opened_for == 5)) {
+    if (language == ENGLISH && (opened_for == 4 || opened_for == 5)) {
         set_three(colours, 3, 2);
         set_three(colours, 5, 2);
         set_three(colours, 2, 6);

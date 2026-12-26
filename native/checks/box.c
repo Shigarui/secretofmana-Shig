@@ -143,7 +143,7 @@ static int console_light(unsigned shown)
 /* The original has none. */
 void side_quick_save(const char *name) { (void)name; fprintf(stderr, "box: no quick save\n"); exit(2); }
 void side_quick_load(void) { side_quick_save(""); }
-void side_language(int japanese) { (void)japanese; }
+void side_language(int language) { (void)language; }
 void side_quick_hold(int held) { (void)held; side_quick_save(""); }
 
 void side_shot(const char *name)

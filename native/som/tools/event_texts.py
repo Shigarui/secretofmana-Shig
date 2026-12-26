@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes src/data/event_texts.inc: which Japanese text belongs to which one of the American events.
+"""Writes src/data/event_texts.inc: which Japanese, French and German text belongs to which one of the American events.
 
-    python3 tools/event_texts.py US.dat JP.dat          the two files tools/convert makes, one of each ROM
+    python3 tools/event_texts.py game.dat               as tools/convert.py makes it of all four ROMs
 
-The game runs the American version's events in both languages and takes only what is said from the Japanese ones. A passage is what lies
-between two other orders of an event: texts, and the waits for a button between them. The two versions' events are the same orders but
-for some that were moved, mended or timed anew, so passages are paired by the orders round them. Where the Japanese version says
+The game runs the American version's events in every language and takes only what is said from the other ones. A passage is what lies
+between two other orders of an event: texts, and the waits for a button between them. The versions' events are the same orders but
+for some that were moved, mended or timed anew, so passages are paired by the orders round them. Where another version says
 something at a place where the American one does not stop, the event is taken from it whole. The table has places in the sets and numbers
 of events, and nothing of the texts.
 """
@@ -25,6 +25,7 @@ SPECIALS_GOING_ON = (0, 1, 2, 5, 6, 8, 9, 10, 11, 12, 16)
 
 
 CANNON = range(0xCD, 0xFF)          # the cannons: the American version has other places and prices, and every flight says the same
+LANGUAGES = ('JP', 'FR', 'DE')      # the versions behind the American one, 1 to 3
 
 
 def names_of(file, macro):
@@ -33,19 +34,30 @@ def names_of(file, macro):
 
 
 class Data:
-    def __init__(self, path, japanese):
-        with open(path, 'rb') as file:
-            whole = file.read()
-        _, version, _, tables, sets, _ = struct.unpack_from('<6I', whole, 8)
-        if version != japanese:
-            sys.exit('%s is of the other version' % path)
-        parts = [struct.unpack_from('<2I', whole, 32 + 8 * i) for i in range(tables + sets)]
+    """The events of one version of game.dat."""
+
+    def __init__(self, whole, version):
+        parts = [struct.unpack_from('<2I', whole, 32 + 8 * i) for i in range(sum(struct.unpack_from('<2I', whole, 20)))]
+        tables = struct.unpack_from('<I', whole, 20)[0]
         parts = [whole[at:at + size] for at, size in parts]
         order = table_order()
         names = names_of('sets.inc', 'DATA_SET')
-        self.japanese = japanese
+        self.japanese = version == 1
         self.starts = [parts[order.index('event_starts_low')], parts[order.index('event_starts_high')]]
         self.halves = [parts[tables + names.index('EVENTS_FIRST')], parts[tables + names.index('EVENTS_SECOND')]]
+
+
+def read_versions(path):
+    with open(path, 'rb') as file:
+        whole = file.read()
+    versions, at = {}, 0
+    while whole[at:at + 8] == b'SOMGDATA':
+        _, version, size = struct.unpack_from('<3I', whole, at + 8)
+        versions[version] = Data(whole[at:at + size], version)
+        at += size
+    if sorted(versions) != [0, 1, 2, 3]:
+        sys.exit('%s has not all four versions' % path)
+    return versions
 
 
 def table_order():
@@ -191,44 +203,54 @@ def pair(mine, theirs):
     return found, taken
 
 
-def main(arguments):
-    if len(arguments) != 2:
-        sys.exit(__doc__.strip())
-    american, japanese = Events(Data(arguments[0], 0)), Events(Data(arguments[1], 1))
+def pair_version(american, other, name):
+    """The pairs of one version, by the American passage; the events that are read from it whole, with the reason."""
     pairs, whole, alone = {}, {}, []
-    inner = {number for number in range(EVENTS) if japanese.empty(number)}
+    inner = {number for number in range(EVENTS) if other.empty(number)}
     for number in range(EVENTS):
-        if american.empty(number) and not japanese.empty(number):
-            whole[number] = 'only Japanese'
+        if american.empty(number) and not other.empty(number) and (name == 'JP' or other.all[number][1]):      # not what was only mended
+            whole[number] = 'only here'
         if american.empty(number) or number in inner:
             continue
-        mine, theirs = american.joined(number, japanese), japanese.joined(number, american)
+        mine, theirs = american.joined(number, other), other.joined(number, american)
         found, taken = pair(mine, theirs)
-        lost = [p for i, p in enumerate(theirs[1]) if i not in taken and not says_nothing(japanese.data, p)]
+        lost = [p for i, p in enumerate(theirs[1]) if i not in taken and not says_nothing(other.data, p)]
         left = [p for i, p in enumerate(mine[1]) if i not in found and not says_nothing(american.data, p)]
-        if (lost or left) and number not in CANNON:
+        if (lost or left) and not (name == 'JP' and number in CANNON):
             for one in mine[2]:
                 whole[one] = '%d texts lost, %d left' % (len(lost), len(left))
             continue
-        for p in left:
-            alone.append((number, p))
+        alone += [(number, p) for p in left]
         for index, their_index in found.items():
             _, first, end, answers, event = mine[1][index]
             _, their_first, their_end, _, their_event = theirs[1][their_index]
-            pairs[(event // HALF, first)] = (end, their_event // HALF, their_first, their_end, len(answers))
-    with open(os.path.join(SOURCES, 'event_texts.inc'), 'w') as file:
-        file.write('/* Made by tools/event_texts.py, which says what this is. In order. */\n'
-                   '/* PASSAGE_ROW(half of the events, its place, its end, half, place, end, bytes of the answers\' orders at both ends) */\n')
-        for (half, first), row in sorted(pairs.items()):
-            file.write('PASSAGE_ROW(%d, %d, %s)\n' % (half, first, ', '.join(str(n) for n in row)))
-        file.write('/* WHOLE_EVENT(number) */\n')
-        for number in sorted(whole):
-            file.write('WHOLE_EVENT(0x%03X)\n' % number)
-    print('%d passages paired, %d events whole' % (len(pairs), len(whole)))
+            pairs[(event // HALF, first)] = (end, len(answers), their_event // HALF, their_first, their_end)
+    print('%s: %d passages paired, %d events whole' % (name, len(pairs), len(whole)))
     for number in sorted(whole):
         print('  whole %03X: %s' % (number, whole[number]))
     for number, passage in alone:
         print('  without a partner: event %03X, %d to %d' % (number, passage[1], passage[2]))
+    return pairs, whole
+
+
+def main(arguments):
+    if len(arguments) != 1:
+        sys.exit(__doc__.strip())
+    versions = read_versions(arguments[0])
+    american = Events(versions[0])
+    each = [pair_version(american, Events(versions[i + 1]), name) for i, name in enumerate(LANGUAGES)]
+    with open(os.path.join(SOURCES, 'event_texts.inc'), 'w') as file:
+        file.write('/* Made by tools/event_texts.py, which says what this is. In order. */\n'
+                   '/* PASSAGE_ROW(half of the events, its place, its end; the same of the Japanese, the French and the German one, 0, 0, 0: that '
+                   'has none;\n   bytes of the answers\' orders at the ends of all) */\n')
+        for half, first in sorted(set().union(*(pairs for pairs, _ in each))):
+            rows = [pairs.get((half, first)) for pairs, _ in each]
+            (end, answers), = {row[:2] for row in rows if row}
+            numbers = [half, first, end, *(number for row in rows for number in (row[2:] if row else (0, 0, 0))), answers]
+            file.write('PASSAGE_ROW(%s)\n' % ', '.join(map(str, numbers)))
+        file.write('/* WHOLE_EVENT(number, the languages in which it is) */\n')
+        for number in sorted(set().union(*(whole for _, whole in each))):
+            file.write('WHOLE_EVENT(0x%03X, %s)\n' % (number, ' | '.join(name for name, (_, whole) in zip(LANGUAGES, each) if number in whole)))
 
 
 if __name__ == '__main__':

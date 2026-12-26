@@ -134,8 +134,8 @@ void ShopRingWritePrice(u8 *to)
     if (price != SHOP_NO_PRICE) {
         to = ShopRingWriteNumber(to, price);
         if (!japanese) {
-            *to++ = 0xA1;
-            *to++ = 0xAA;
+            *to++ = language == FRENCH ? 0xAA : 0xA1;       /* GP, French PO, German GM */
+            *to++ = language == FRENCH ? 0xA9 : language == GERMAN ? 0xA7 : 0xAA;
         } else if (!smith) {
             *to++ = 0x61;
             *to++ = 0xB2;

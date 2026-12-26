@@ -9,6 +9,7 @@
 
 #include "input/bindings.h"
 #include "pause/canvas.h"
+#include "system/language.h"
 
 enum { CONTROLS_A_COLUMN = BUTTONS / 2 };
 
@@ -35,7 +36,7 @@ typedef struct PanelLook {
     bool full_screen;
     bool hosting;
     bool guests;                        /* somebody is there who would be put out */
-    bool in_japanese;
+    Language language;
     int opening;                        /* updates since it opened, up to PANEL_OPEN */
     char bound_to[BUTTONS][24];
     char prompt[PROMPT_LINES][96];      /* while a control waits */
