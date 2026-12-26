@@ -4,7 +4,8 @@
 The game is built without its data: the code is ours, and the data is converted from the player's files when
 a game is built. This takes the ROMs and what the converter makes of them (game.dat) in windows of 32 bytes,
 keeps those with enough different bytes to mean something, and fails if one is found in any file of
-the payload. A window that is all text is passed over.
+the payload. A window that is all text is passed over, and so is one that only counts (1, 2, 3, ...): compilers
+make such tables of their own.
 
     check_payload.py --data FILE... --in DIR...
                 every file below each DIR; those inside an .apk are read as well
@@ -19,6 +20,15 @@ STEP = 64
 
 def is_text(w):
     return all(32 <= b < 127 or b in (0, 9, 10, 13) for b in w)
+
+
+def is_count(w):
+    """16-bit numbers, from the first byte or the second, each one more than the one before"""
+    for start in (0, 1):
+        v = [w[i] | w[i + 1] << 8 for i in range(start, len(w) - 1, 2)]
+        if all(b - a == 1 for a, b in zip(v, v[1:])):
+            return True
+    return False
 
 
 def files(top):
@@ -48,7 +58,7 @@ def main():
             d = f.read()
         for o in range(0, len(d) - WIN + 1, STEP):
             w = d[o:o + WIN]
-            if len(set(w)) >= 12 and not is_text(w):
+            if len(set(w)) >= 12 and not is_text(w) and not is_count(w):
                 look.setdefault(w, "%s+0x%X" % (os.path.basename(path), o))
     heads = {w[:8] for w in look}               # (most places are done with after 8 bytes)
     bad = n = size = 0
