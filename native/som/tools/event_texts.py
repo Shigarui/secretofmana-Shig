@@ -6,8 +6,10 @@
 The game runs the American version's events in every language and takes only what is said from the other ones. A passage is what lies
 between two other orders of an event: texts, and the waits for a button between them. The versions' events are the same orders but
 for some that were moved, mended or timed anew, so passages are paired by the orders round them. Where another version says
-something at a place where the American one does not stop, the event is taken from it whole. The table has places in the sets and numbers
-of events, and nothing of the texts.
+something at a place where the American one does not stop, the event is taken from it whole. The French and the German one sometimes say
+in one passage what the American one says in two, with a wait between them: the second is then written as an empty one. Or they say in two
+what it says in one: that is one passage, with the wait in it. The table has places in the sets and numbers of events, and nothing of the
+texts.
 """
 import difflib
 import os
@@ -25,6 +27,7 @@ SPECIALS_GOING_ON = (0, 1, 2, 5, 6, 8, 9, 10, 11, 12, 16)
 
 
 CANNON = range(0xCD, 0xFF)          # the cannons: the American version has other places and prices, and every flight says the same
+BLANKS = (0x5F, 0x7F, 0x80)         # the letters nobody sees, and the end of a line
 LANGUAGES = ('JP', 'FR', 'DE')      # the versions behind the American one, 1 to 3
 
 
@@ -171,22 +174,35 @@ class Events:
         return orders, passages, numbers
 
 
-def says_nothing(data, passage):
+def says_nothing(data, passage, blanks=(0x5F, 0x7F)):
     """Whether a passage has orders of the window alone, or somebody's name."""
     _, first, end, answers, number = passage
     code = data.halves[number // HALF][first:end - len(answers)]
     at = 0
     while at < len(code):
-        if 0x5F <= code[at] and code[at] not in (0x7F, 0x5F):
+        if 0x5F <= code[at] and code[at] not in blanks:
             return False
         at += 2 if code[at] in (0x28, 0x54, 0x55, 0x56, 0x57, 0x59, 0x5A, 0x5C) else 1
     return True
 
 
-def pair(mine, theirs):
-    """The passages of two events that say the same: by the orders before and behind them."""
+def is_wait(order):
+    """Whether an order waits a number of frames: the European versions have other ones, for their 50 pictures a second."""
+    return order[0] == 0x28 and order[1] != 0
+
+
+def without_times(orders):
+    return [order[:1] if is_wait(order) else order for order in orders]
+
+
+def pair(mine, theirs, data, their_data):
+    """The passages of two events that say the same: by the orders before and behind them. In the European versions the waits differ, so what
+    only opens or closes the window goes with its like."""
+    european = not their_data.japanese
     orders, passages, _ = mine
     their_orders, their_passages, _ = theirs
+    if european:
+        orders, their_orders = without_times(orders), without_times(their_orders)
     blocks = difflib.SequenceMatcher(None, orders, their_orders, autojunk=False).get_matching_blocks()
     same = {a + i: b + i for a, b, size in blocks for i in range(size)}
     places = [passage[0] for passage in their_passages]
@@ -195,12 +211,38 @@ def pair(mine, theirs):
         place = passage[0]
         for wanted in (same.get(place - 1, -2) + 1 if place else 0, same.get(place)):
             choices = [i for i, at in enumerate(places) if at == wanted and i not in taken
-                       and len(their_passages[i][3]) == len(passage[3])]
+                       and len(their_passages[i][3]) == len(passage[3])
+                       and (not european or says_nothing(data, passage, BLANKS) == says_nothing(their_data, their_passages[i], BLANKS))]
             if choices:
                 found[index] = choices[0]
                 taken.add(choices[0])
                 break
     return found, taken
+
+
+def join_split(data, mine, theirs, found, taken):
+    """What the other version says in two passages, with nothing but a wait between them, and the American one in one: the second goes to
+    the first, wait and all. Gives the ends that are other ones, by the American passage."""
+    orders, passages, _ = theirs
+    later = {}
+    order = sorted(range(len(passages)), key=lambda i: passages[i][0])
+    of_mine = {their: index for index, their in found.items()}
+    for before, this in zip(order, order[1:]):
+        place, first, end, answers, number = passages[this]
+        place_before, _, end_before, answers_before, number_before = passages[before]
+        if (this in taken or says_nothing(data, passages[this]) or before not in of_mine or number != number_before or answers or answers_before
+                or place - place_before != 1 or not is_wait(orders[place_before]) or first - end_before != 2):
+            continue
+        of_mine[this] = of_mine[before]
+        later[of_mine[before]] = end
+        taken.add(this)
+    return later
+
+
+def has_window_orders(data, passage):
+    """Whether a passage opens, closes or empties the window: then it cannot be left out."""
+    _, first, end, answers, number = passage
+    return bool(answers) or any(code in WINDOW_ORDERS for code in data.halves[number // HALF][first:end])
 
 
 def pair_version(american, other, name):
@@ -213,9 +255,13 @@ def pair_version(american, other, name):
         if american.empty(number) or number in inner:
             continue
         mine, theirs = american.joined(number, other), other.joined(number, american)
-        found, taken = pair(mine, theirs)
+        found, taken = pair(mine, theirs, american.data, other.data)
+        later = join_split(other.data, mine, theirs, found, taken) if name != 'JP' else {}
         lost = [p for i, p in enumerate(theirs[1]) if i not in taken and not says_nothing(other.data, p)]
         left = [p for i, p in enumerate(mine[1]) if i not in found and not says_nothing(american.data, p)]
+        silent = []
+        if name != 'JP' and not lost and not any(has_window_orders(american.data, p) for p in left):    # it has said it before
+            silent, left = left, []
         if (lost or left) and not (name == 'JP' and number in CANNON):
             for one in mine[2]:
                 whole[one] = '%d texts lost, %d left' % (len(lost), len(left))
@@ -224,7 +270,10 @@ def pair_version(american, other, name):
         for index, their_index in found.items():
             _, first, end, answers, event = mine[1][index]
             _, their_first, their_end, _, their_event = theirs[1][their_index]
-            pairs[(event // HALF, first)] = (end, len(answers), their_event // HALF, their_first, their_end)
+            pairs[(event // HALF, first)] = (end, len(answers), their_event // HALF, their_first, later.get(index, their_end))
+        for _, first, end, _, event in silent:
+            print('  says nothing: event %03X, %d to %d' % (event, first, end))
+            pairs[(event // HALF, first)] = (end, 0, event // HALF, 1, 1)
     print('%s: %d passages paired, %d events whole' % (name, len(pairs), len(whole)))
     for number in sorted(whole):
         print('  whole %03X: %s' % (number, whole[number]))
@@ -242,7 +291,7 @@ def main(arguments):
     with open(os.path.join(SOURCES, 'event_texts.inc'), 'w') as file:
         file.write('/* Made by tools/event_texts.py, which says what this is. In order. */\n'
                    '/* PASSAGE_ROW(half of the events, its place, its end; the same of the Japanese, the French and the German one, 0, 0, 0: that '
-                   'has none;\n   bytes of the answers\' orders at the ends of all) */\n')
+                   'has none;\n   1, 1: it has said it before; bytes of the answers\' orders at the ends of all) */\n')
         for half, first in sorted(set().union(*(pairs for pairs, _ in each))):
             rows = [pairs.get((half, first)) for pairs, _ in each]
             (end, answers), = {row[:2] for row in rows if row}

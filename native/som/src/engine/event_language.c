@@ -8,7 +8,7 @@
 
 typedef struct Told { u8 half; u16 first, end; } Told;          /* in SET_EVENTS_FIRST (0) or _SECOND (1) */
 typedef struct Passage {
-    Told in[LANGUAGES];                 /* with an end of 0 where the version is not read by passages here */
+    Told in[LANGUAGES];                 /* with an end of 0 where the version is not read by passages here; empty where it has said it before */
     u8 answers;                         /* bytes at both ends that are the orders of a choice: always the American ones are done */
 } Passage;
 static const Passage passages[] = {
@@ -32,6 +32,8 @@ enum { NONE = -1, WAIT_BUTTON = 0x28, WAIT_BYTES = 2, FIRST_TEXT = 0x50 };
 static KEEP int telling = NONE;         /* the passage that is being told, */
 static KEEP Language telling_in;        /* and in which language */
 static KEEP u8 whole_in;                /* the languages in which the event that runs, or one it has called, is another one */
+
+static bool says_nothing(const Told *told) { return told->end != 0 && told->first == told->end; }
 
 static const u8 *place_in(const Told *told, Language l, u16 at)
 {
@@ -110,6 +112,8 @@ const u8 *EventInLanguage(const u8 *at)
 
     if (next == NONE || passages[next].in[language].end == 0)
         return at;
+    if (says_nothing(&passages[next].in[language]))
+        return place_in(&passages[next].in[ENGLISH], ENGLISH, passages[next].in[ENGLISH].end);
     telling = next;
     telling_in = language;
     return place_in(&passages[next].in[language], language, passages[next].in[language].first);
@@ -195,7 +199,7 @@ const u8 *EventPageInOther(const u8 *at, Language to)
 {
     int pages = 0;
 
-    if (!page_waits(at) || passages[telling].in[to].end == 0)
+    if (!page_waits(at) || passages[telling].in[to].end == 0 || says_nothing(&passages[telling].in[to]))
         return NULL;
 
     const Passage *p = &passages[telling];
