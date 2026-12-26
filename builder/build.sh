@@ -10,8 +10,9 @@
 #     SecretOfManaBuilder-VERSION-Windows.zip            Secret of Mana Builder\SecretOfManaBuilder.exe
 #                                                        and game\, x64: for Windows or Android
 #     SecretOfManaBuilder-VERSION-Linux-x86_64.AppImage  the GTK 3 builder with the game in it
-#                                                        (usr/share/secret-of-mana-builder/game): for
-#                                                        Linux or Android
+#     SecretOfManaBuilder-VERSION-Linux-arm64.AppImage   (usr/share/secret-of-mana-builder/game), for a
+#                                                        PC and for a computer with an ARM processor:
+#                                                        each for Linux on either, or Android
 #
 # Each carries the native game (native/som on nativeshvc) for each system it builds for, with none of
 # the cartridges' data: the game reads game.dat, which the Builder's converter
@@ -30,11 +31,13 @@
 #                    Seiken Densetsu 2 (Japan).sfc, Secret of Mana (France) (Rev 1).sfc and Secret of Mana (Germany).sfc)
 #        NSHVC       nativeshvc's checkout (default: ../nativeshvc)
 #        TOOLCHAINS  the folder with linux/sysroot and linux/appimage (default: ../brally/tools/toolchains)
+#        ARM_SYSROOT the C library and headers of Ubuntu 22.04 for ARM (default: ~/jammy-sysroot-arm64)
+#        ARM_RUNTIME the AppImage runtime for ARM (default: ../remotecodec/app/third_party/appimage/runtime-aarch64)
 #        ANDROID_HOME, ANDROID_NDK_HOME
 #
 # Runs on a Mac. Needs what nativeshvc's builds need (its tools/nshvc-build): Xcode with the iOS SDK, cmake,
 # ninja, glslangValidator and spirv-cross, mingw-w64, the Android SDK (platforms;android-35,
-# build-tools;35.0.0) and NDK; for Linux the sysroot, LLVM's ld.lld, the AppImage runtime and mksquashfs.
+# build-tools;35.0.0) and NDK; for Linux the two sysroots, LLVM's ld.lld, the two AppImage runtimes and mksquashfs.
 set -eu
 DO_MAC=1 DO_WIN=1 DO_LINUX=1
 if [ $# -gt 0 ]; then
@@ -55,6 +58,8 @@ T=$B/tree                               # this repository's commit
 E=$B/engine                             # nativeshvc's
 NSHVC=$(cd "${NSHVC:-../nativeshvc}" && pwd)
 TOOLCHAINS=${TOOLCHAINS:-$(cd .. && pwd)/brally/tools/toolchains}
+ARM_SYSROOT=${ARM_SYSROOT:-$HOME/jammy-sysroot-arm64}
+ARM_RUNTIME=${ARM_RUNTIME:-$(cd .. && pwd)/remotecodec/app/third_party/appimage/runtime-aarch64}
 LLD=$(command -v ld.lld || echo /opt/homebrew/opt/lld/bin/ld.lld)
 ROM_US=${SOM_ROM_US:-$ROOT/references/Secret of Mana (USA).sfc}
 ROM_JP=${SOM_ROM_JP:-$ROOT/references/Seiken Densetsu 2 (Japan).sfc}
@@ -108,8 +113,11 @@ P=secretofmana
 TARGETS=android
 [ -z "$DO_MAC" ] || TARGETS="$TARGETS macos-arm64 macos-x86_64 ios"
 [ -z "$DO_WIN" ] || TARGETS="$TARGETS windows"
-[ -z "$DO_LINUX" ] || TARGETS="$TARGETS linux"
+[ -z "$DO_LINUX" ] || TARGETS="$TARGETS linux-x86_64 linux-aarch64"
 JOBS=$(($(sysctl -n hw.ncpu) / $(echo $TARGETS | wc -w) + 1))
+sysroot() {                             # processor
+    if [ $1 = aarch64 ]; then echo "$ARM_SYSROOT"; else echo "$TOOLCHAINS/linux/sysroot"; fi
+}
 game() {                                # target
     d=$B/game/$1
     case $1 in
@@ -122,8 +130,8 @@ game() {                                # target
                      -DANDROID_PLATFORM=android-26 -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake";;
         windows) set -- -DNSHVC_HOST=windows -DNSHVC_RENDER=d3d12 -DCMAKE_SYSTEM_NAME=Windows \
                      -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres;;
-        linux) set -- -DNSHVC_HOST=linux -DNSHVC_RENDER=vulkan -DCMAKE_TOOLCHAIN_FILE="$S/linux/toolchain.cmake" \
-                     -DSYSROOT="$TOOLCHAINS/linux/sysroot" -DLLD="$LLD" -DLLVM="$LLVM";;
+        linux-*) set -- -DNSHVC_HOST=linux -DNSHVC_RENDER=vulkan -DCMAKE_TOOLCHAIN_FILE="$S/linux/toolchain.cmake" \
+                     -DCPU="${1#linux-}" -DSYSROOT="$(sysroot "${1#linux-}")" -DLLD="$LLD" -DLLVM="$LLVM";;
     esac
     # (no file is named by where it is on this machine, in an assertion or a message)
     cmake -S "$T/native/som" -B "$d" -G Ninja -DCMAKE_BUILD_TYPE=Release -DNSHVC_ROOT="$E" \
@@ -199,16 +207,18 @@ if [ -n "$DO_WIN" ]; then
     cp "$B/payload/android/game.apk" "$D/android.apk"
 fi
 if [ -n "$DO_LINUX" ]; then
-    D=$B/payload/linux
-    mkdir -p "$D/linux"
-    "$LLVM/llvm-strip" -o "$D/linux/$P" "$B/game/linux/som"
-    chmod 755 "$D/linux/$P"
-    cp "$B/game/linux/icon.png" "$B/game/linux/icon.argb" "$D/linux/"
-    fill "$S/linux/game.desktop" "$D/linux/$P.desktop"
-    fill "$S/linux/install.sh" "$D/linux/install.sh"
-    chmod 755 "$D/linux/install.sh"
-    fill "$S/README.game.txt" "$D/linux/README.txt"
-    cp "$B/payload/android/game.apk" "$D/android.apk"
+    for CPU in x86_64 aarch64; do
+        D=$B/payload/linux/linux-$CPU
+        mkdir -p "$D"
+        "$LLVM/llvm-strip" -o "$D/$P" "$B/game/linux-$CPU/som"
+        chmod 755 "$D/$P"
+        cp "$B/game/linux-$CPU/icon.png" "$B/game/linux-$CPU/icon.argb" "$D/"
+        fill "$S/linux/game.desktop" "$D/$P.desktop"
+        fill "$S/linux/install.sh" "$D/install.sh"
+        chmod 755 "$D/install.sh"
+        fill "$S/README.game.txt" "$D/README.txt"
+    done
+    cp "$B/payload/android/game.apk" "$B/payload/linux/android.apk"
 fi
 
 # ---- the converter: its lists, and what it makes of each file, and of the American one or it and the Japanese for the New Game +
@@ -272,23 +282,33 @@ EOF
     set -- "$@" "$W"
 fi
 
-# ---- Linux: what the AppImage holds
+# ---- Linux: what the AppImages hold. GTK is the Steam Runtime's for both: its headers are the same for either processor, and for ARM
+# its libraries are turned into stubs, the names in them and no code, which is all that is linked against.
 if [ -n "$DO_LINUX" ]; then
-    AD=$B/linux/$EXE.AppDir
     SR=$TOOLCHAINS/linux/sysroot
+    GTK_FLAGS=$(PKG_CONFIG_SYSROOT_DIR=$SR PKG_CONFIG_LIBDIR=$SR/usr/lib/x86_64-linux-gnu/pkgconfig:$SR/usr/share/pkgconfig \
+                pkg-config --cflags gtk+-3.0 | sed "s|-I$SR/usr/include ||")     # (the C library's are the sysroot's own)
+    GTK_LIBS="gtk-3 gdk-3 pango-1.0 gdk_pixbuf-2.0 gio-2.0 gobject-2.0 glib-2.0"
     clear_out linux
-    mkdir -p "$AD/usr/bin" "$AD/usr/share/$ID"
-    GTK=$(PKG_CONFIG_SYSROOT_DIR=$SR PKG_CONFIG_LIBDIR=$SR/usr/lib/x86_64-linux-gnu/pkgconfig:$SR/usr/share/pkgconfig \
-          pkg-config --cflags --libs gtk+-3.0)
-    clang --target=x86_64-linux-gnu --sysroot="$SR" --ld-path="$LLD" \
-        $CORE -Wno-unused-command-line-argument $SOURCES "$S/src/linux/main.c" -Wl,--as-needed $GTK -lm -o "$AD/usr/bin/$EXE"
-    "$LLVM/llvm-strip" "$AD/usr/bin/$EXE"
-    chmod 755 "$AD/usr/bin/$EXE"
-    cp -R "$B/payload/linux" "$AD/usr/share/$ID/game"
-    ln -s usr/bin/$EXE "$AD/AppRun"
-    cp "$B/game/linux/icon.png" "$AD/$ID.png"
-    ln -s $ID.png "$AD/.DirIcon"
-    cat > "$AD/$ID.desktop" <<EOF
+    mkdir -p "$B/linux/stubs"
+    for l in $GTK_LIBS; do
+        "$LLVM/llvm-ifs" --input-format=ELF --strip-ifs-target --output-ifs="$B/linux/stubs/lib$l.ifs" "$SR/usr/lib/x86_64-linux-gnu/lib$l.so"
+        "$LLVM/llvm-ifs" --input-format=IFS --arch=AArch64 --bitwidth=64 --endianness=little \
+            --output-elf="$B/linux/stubs/lib$l.so" "$B/linux/stubs/lib$l.ifs"
+    done
+    for CPU in x86_64 aarch64; do
+        AD=$B/linux/$CPU/$EXE.AppDir
+        mkdir -p "$AD/usr/bin" "$AD/usr/share/$ID"
+        [ $CPU = x86_64 ] && LIBS=$SR/usr/lib/x86_64-linux-gnu || LIBS=$B/linux/stubs
+        clang --target=$CPU-linux-gnu --sysroot="$(sysroot $CPU)" --ld-path="$LLD" $CORE -Wno-unused-command-line-argument $GTK_FLAGS \
+            $SOURCES "$S/src/linux/main.c" -L"$LIBS" -Wl,--as-needed $(printf ' -l%s' $GTK_LIBS) -lpthread -lm -o "$AD/usr/bin/$EXE"
+        "$LLVM/llvm-strip" "$AD/usr/bin/$EXE"
+        chmod 755 "$AD/usr/bin/$EXE"
+        cp -R "$B/payload/linux" "$AD/usr/share/$ID/game"
+        ln -s usr/bin/$EXE "$AD/AppRun"
+        cp "$B/game/linux-$CPU/icon.png" "$AD/$ID.png"
+        ln -s $ID.png "$AD/.DirIcon"
+        cat > "$AD/$ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$NAME
@@ -299,7 +319,8 @@ Terminal=false
 Categories=Game;
 X-AppImage-Version=$VERSION
 EOF
-    set -- "$@" "$AD"
+        set -- "$@" "$AD"
+    done
 fi
 
 # ---- the proofs: no data of the cartridges in it, no folder of this machine's and not its user's name
@@ -321,11 +342,14 @@ if [ -n "$DO_WIN" ]; then
     (cd "$B/win" && zip -qrX "$DIST/$EXE-$VERSION-Windows.zip" "$NAME")
 fi
 if [ -n "$DO_LINUX" ]; then             # the AppImage's runtime with a squashfs of the AppDir after it
-    IMAGE=$DIST/$EXE-$VERSION-Linux-x86_64.AppImage
-    find "$DIST" -name "$EXE-*-Linux-x86_64.AppImage" -type f -delete
-    mksquashfs "$AD" "$B/linux/fs.squashfs" -root-owned -noappend -no-xattrs -comp zstd -quiet -no-progress
-    cat "$TOOLCHAINS/linux/appimage/runtime-x86_64" "$B/linux/fs.squashfs" > "$IMAGE"
-    chmod 755 "$IMAGE"
+    find "$DIST" \( -name "$EXE-*-Linux-x86_64.AppImage" -o -name "$EXE-*-Linux-arm64.AppImage" \) -type f -delete
+    for CPU in x86_64 aarch64; do
+        if [ $CPU = aarch64 ]; then NAMED=arm64 RUNTIME=$ARM_RUNTIME; else NAMED=x86_64 RUNTIME=$TOOLCHAINS/linux/appimage/runtime-x86_64; fi
+        IMAGE=$DIST/$EXE-$VERSION-Linux-$NAMED.AppImage
+        mksquashfs "$B/linux/$CPU/$EXE.AppDir" "$B/linux/$CPU.squashfs" -root-owned -noappend -no-xattrs -comp zstd -quiet -no-progress
+        cat "$RUNTIME" "$B/linux/$CPU.squashfs" > "$IMAGE"
+        chmod 755 "$IMAGE"
+    done
 fi
 # the source the files are from (release.sh --no-build): said only when all three were made from it at once
 [ "$DO_MAC$DO_WIN$DO_LINUX" != 111 ] || echo "$REV $NSHVC_REV" > "$DIST/REV"

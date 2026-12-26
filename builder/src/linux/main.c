@@ -1,7 +1,7 @@
 /* main.c: the builder's Linux front end (GTK 3), on a desktop or a Steam Deck in its desktop mode.
  *
- *   1 what to build for: Linux or Android
- *   2 the player's ROM of the game, the two files that add to it, each checked by MD5, and the folder
+ *   1 what to build for: Linux, on a PC's processor or an ARM one, or Android
+ *   2 the player's ROM of the game, the files that add to it, each checked by MD5, and the folder
  *     to build into; only files that match are built from
  *   3 the build (core/build.c), with progress
  *   4 the result: the game's folder (its install.sh puts it among the desktop's applications,
@@ -12,7 +12,7 @@
  * beside usr/bin; else game/ beside the builder.
  *
  * Arguments fill in the choices, --rom once for each file, and --build starts the build:
- *   --target linux|android  --rom FILE  --dest DIR  --build
+ *   --target linux|linux-x86_64|linux-arm64|android  --rom FILE  --dest DIR  --build
  * With --cli first it builds without a window (core/cli.c): over SSH, say. RB_SNAPSHOT=DIR goes
  * through the pages by itself, off the screen, and writes each to DIR as a PNG. */
 #include <gtk/gtk.h>
@@ -25,7 +25,7 @@
 enum { P_TARGET = 1, P_FILES, P_BUILD, P_RESULT };
 
 static GtkWidget *s_win, *s_page_box, *s_scroll, *s_content, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_filetext[RB_FILES];
-static int s_page, s_target = RB_LINUX;
+static int s_page, s_target = -1;
 static char s_dest[4096];                   /* chosen; empty: the target's own (dest_dir) */
 static char s_file[RB_FILES][4096];         /* empty: not chosen */
 static int s_check_state[RB_FILES];         /* of each: 0 not checked, 1 being read, 2 s_check has it */
@@ -420,7 +420,7 @@ static void page_result(void)
         rb_ready_text(s_target, 0, t, sizeof t);
         text(t);
         r = buttons();
-        if (s_target == RB_ANDROID) {
+        if (!rb_runs_here(s_target)) {
             button(r, "_Open Folder", G_CALLBACK(on_show), 1);
         } else {
             button(r, "_Play", G_CALLBACK(on_play), 1);
@@ -612,7 +612,7 @@ int main(int argc, char **argv)
     for (i = 1; i < argc; i++) {
         const char *k = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
         if (!strcmp(k, "--build")) { go = 1; continue; }
-        if (!strcmp(k, "--target")) s_target = rb_target_arg(v) < 0 ? RB_LINUX : rb_target_arg(v);
+        if (!strcmp(k, "--target")) s_target = rb_target_arg(v);
         else if (!strcmp(k, "--dest")) snprintf(s_dest, sizeof s_dest, "%s", v);
         else if (!strcmp(k, "--rom")) {
             f = MAX(RB_ROM_US, rb_file_of(v));
@@ -621,6 +621,8 @@ int main(int argc, char **argv)
         else continue;
         i++;
     }
+    if (s_target < 0)                       /* (none named, or none of this system's) */
+        s_target = rb_target_arg("linux");
     s_snapshots = getenv("RB_SNAPSHOT");
     g_set_prgname("secret-of-mana-builder");
     if (!gtk_init_check(&argc, &argv)) {

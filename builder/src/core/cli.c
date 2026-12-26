@@ -1,6 +1,6 @@
 /* cli.c: a build without a window, the same on every system:
  *
- *   --cli --target mac|ios|windows|linux|android --rom FILE [--rom FILE...] --dest DIR
+ *   --cli --target mac|ios|windows|linux|linux-x86_64|linux-arm64|android --rom FILE [--rom FILE...] --dest DIR
  *
  * --target is this system by default. --rom names Secret of Mana's ROM, and what adds to it, in any
  * order: which one a file is, it says itself. An earlier build of this builder's is replaced. */
@@ -44,8 +44,7 @@ int rb_cli(int argc, char **argv)
     if (job.target < 0 || !job.file[RB_ROM_US] || !job.file[RB_ROM_US][0] || !job.dest_dir || !job.dest_dir[0]) {
         fprintf(stderr, RB_PRODUCT " " RB_VERSION "\n--cli --target");
         for (i = 0; i < n; i++)
-            fprintf(stderr, "%s%s", i ? "|" : " ", t[i] == RB_MACOS ? "mac" : t[i] == RB_IOS ? "ios" : t[i] == RB_WINDOWS ? "windows"
-                                                 : t[i] == RB_LINUX ? "linux" : "android");
+            fprintf(stderr, "%s%s", i ? "|" : " ", rb_target_arg_of(t[i]));
         fprintf(stderr, " --rom FILE [--rom FILE...] --dest DIR\nThe files:\n");
         for (f = 0; f < RB_FILES; f++)
             fprintf(stderr, "  %s, MD5 %s. %s\n", rb_file_name(f), rb_file_md5(f), rb_file_adds(f));

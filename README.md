@@ -176,7 +176,7 @@ them too. You pick what to build for:
 |---|---|
 | macOS | the Mac, the iPhone and iPad, Android |
 | Windows | Windows, Android |
-| Linux | Linux, Android |
+| Linux, x86-64 or ARM | Linux on either processor, Android |
 
 It holds none of the cartridges' data: that is converted from your files, which
 are checked by MD5. `builder/build.sh` builds it for all three systems.

@@ -15,6 +15,7 @@ const char *rb_target_what(int target)
     case RB_IOS: return "An .ipa, for iOS and iPadOS 15 or later, played by touch or with a game controller.";
     case RB_WINDOWS: return "A folder with the game in it, for 64-bit Windows 10 or later.";
     case RB_LINUX: return "A folder with the game in it, for 64-bit PCs and the Steam Deck. It draws with Vulkan.";
+    case RB_LINUX_ARM: return "A folder with the game in it, for handhelds and computers with a 64-bit ARM processor. It draws with Vulkan.";
     default: return "An .apk, for phones and tablets with Android 8 or later, a 64-bit ARM processor and Vulkan, played by "
                     "touch or with a game controller.";
     }
@@ -68,7 +69,13 @@ void rb_ready_text(int target, int is_signed, char *out, size_t n)
         snprintf(out, n, "%s\n\nYour saved games go in the folder \"save\" beside the game; building again keeps them. F11 "
                          "switches to full screen and back.", keys);
         break;
-    case RB_LINUX:
+    case RB_LINUX: case RB_LINUX_ARM:
+        if (!rb_runs_here(target)) {
+            snprintf(out, n, "It is for another processor than this computer's. Copy the whole folder to the computer it is for, "
+                             "and start secretofmana in it; install.sh puts the game in the desktop's menu there.\n\n%s\n\nYour "
+                             "saved games go in the folder \"save\" beside the game. F11 switches to full screen and back.", keys);
+            break;
+        }
         snprintf(out, n, "%s\n\nYour saved games go in the folder \"save\" beside the game; building again keeps them. F11 "
                          "switches to full screen and back. Add to Applications puts the game in your desktop's menu, where "
                          "Steam's Add a Non-Steam Game finds it (on a Steam Deck, it then plays in Game Mode).", keys);

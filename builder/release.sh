@@ -1,6 +1,6 @@
 #!/bin/sh
 # builder/release.sh: build Secret of Mana Builder for macOS, Windows and Linux and publish the
-# three on the repository's GitHub Releases page as vVERSION (builder/VERSION).
+# four files on the repository's GitHub Releases page as vVERSION (builder/VERSION).
 #
 # The release is tagged at HEAD as it is when this starts, which must already be on GitHub.
 # Run again at the same version it replaces the files of that release.
@@ -62,14 +62,14 @@ If you have a build from an earlier Builder, build again into the same place. Yo
 |---|---|
 | macOS | the Mac, the iPhone and iPad, Android |
 | Windows | Windows, Android |
-| Linux | Linux, Android |
+| Linux, x86-64 or ARM | Linux on either processor, Android |
 
 The game's data is copyrighted, so the Builder does not include it: you provide a ROM of your cartridge, the Builder checks it by MD5, converts the data the game needs from it, and makes a game that runs on its own. Nothing you provide is needed once the build is done. The game is written in C from the decompilation and compiled natively, with no emulation: [what is better than on the console, and what is not done yet](${REPO}#the-native-game-secret-of-mana-remastered).
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`SecretOfManaBuilder-$VERSION-macOS.zip\`. Unzip and open Secret of Mana Builder. It is not notarized: if macOS refuses to open it, allow it in System Settings, Privacy & Security.
 - **Windows** (10 or later, 64-bit): \`SecretOfManaBuilder-$VERSION-Windows.zip\`. Unzip all of it and run \`SecretOfManaBuilder.exe\` from the unzipped folder (the \`game\` folder beside it holds the game's code). It is not signed: if SmartScreen stops it, choose More info, then Run anyway.
-- **Linux** (x86-64, glibc 2.31 or later, GTK 3; the game needs a Vulkan driver): \`SecretOfManaBuilder-$VERSION-Linux-x86_64.AppImage\`. Make it executable (\`chmod +x\`) and run it. On a Steam Deck, do this in Desktop Mode. If your system has no FUSE, run it with \`--appimage-extract-and-run\`.
+- **Linux** (GTK 3; the game needs a Vulkan driver): \`SecretOfManaBuilder-$VERSION-Linux-x86_64.AppImage\` for PCs and the Steam Deck (glibc 2.31 or later), \`SecretOfManaBuilder-$VERSION-Linux-arm64.AppImage\` for 64-bit ARM (glibc 2.35 or later). Make it executable (\`chmod +x\`) and run it. On a Steam Deck, do this in Desktop Mode. If your system has no FUSE, run it with \`--appimage-extract-and-run\`.
 
 ### What it needs
 | File | | MD5 |
@@ -95,7 +95,7 @@ if [ $DRY = 1 ]; then
     ls -l "$D"-*
     exit 0
 fi
-set -- "$D-macOS.zip" "$D-Windows.zip" "$D-Linux-x86_64.AppImage"
+set -- "$D-macOS.zip" "$D-Windows.zip" "$D-Linux-x86_64.AppImage" "$D-Linux-arm64.AppImage"
 if gh release view "$TAG" >/dev/null 2>&1; then
     # the same version again: its tag moves to the source these files are from
     git tag -f "$TAG" "$REV" >/dev/null

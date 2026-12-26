@@ -34,6 +34,8 @@
 enum { HERE = RB_MACOS };
 #elif defined(_WIN32)
 enum { HERE = RB_WINDOWS };
+#elif defined(__aarch64__)
+enum { HERE = RB_LINUX_ARM };
 #else
 enum { HERE = RB_LINUX };
 #endif
@@ -51,7 +53,8 @@ static const struct { const char *name, *arg, *dir, *ext; } k_target[RB_TARGETS]
     { "Mac", "mac", "mac", ".app" },
     { "iPhone and iPad", "ios", "ios", ".ipa" },
     { "Windows", "windows", "windows", "" },
-    { "Linux", "linux", "linux", "" },
+    { "Linux (x86-64)", "linux-x86_64", "linux-x86_64", " (x86-64)" },
+    { "Linux (ARM)", "linux-arm64", "linux-aarch64", " (ARM)" },
     { "Android", "android", "android.apk", ".apk" },
 };
 
@@ -59,6 +62,10 @@ const char *rb_file_name(int f) { return k_file[f].name; }
 const char *rb_file_title(int f) { return k_file[f].title; }
 const char *rb_file_md5(int f) { return k_file[f].md5; }
 const char *rb_target_name(int t) { return k_target[t].name; }
+const char *rb_target_arg_of(int t) { return k_target[t].arg; }
+int rb_runs_here(int t) { return t == (int)HERE; }
+
+static int is_linux(int t) { return t == RB_LINUX || t == RB_LINUX_ARM; }
 
 int rb_targets(int out[RB_TARGETS])
 {
@@ -66,6 +73,8 @@ int rb_targets(int out[RB_TARGETS])
     out[n++] = HERE;
     if ((int)HERE == RB_MACOS)
         out[n++] = RB_IOS;
+    if (is_linux(HERE))
+        out[n++] = (int)HERE == RB_LINUX ? RB_LINUX_ARM : RB_LINUX;
     out[n++] = RB_ANDROID;
     return n;
 }
@@ -73,6 +82,8 @@ int rb_targets(int out[RB_TARGETS])
 int rb_target_arg(const char *s)
 {
     int t[RB_TARGETS], n = rb_targets(t), i;
+    if (is_linux(HERE) && !strcmp(s, "linux"))
+        return HERE;
     for (i = 0; i < n; i++)
         if (!strcmp(s, k_target[t[i]].arg))
             return t[i];
@@ -82,7 +93,7 @@ int rb_target_arg(const char *s)
 const char *rb_output_name(int t)
 {
     static char buf[RB_TARGETS][64];
-    snprintf(buf[t], sizeof buf[t], "%s%s", RB_GAME, k_target[t].ext);
+    snprintf(buf[t], sizeof buf[t], "%s%s", RB_GAME, is_linux(t) && rb_runs_here(t) ? "" : k_target[t].ext);
     return buf[t];
 }
 
@@ -472,7 +483,7 @@ static int place(ctx *c, const char *staged)
         return fail(c, "cannot replace the earlier build (is the game running?) at", c->out);
     rb_join(kept, sizeof kept, c->old, SAVES);
     rb_join(fresh, sizeof fresh, staged, SAVES);
-    saves = was && (t == RB_WINDOWS || t == RB_LINUX) && rb_is_dir(kept);
+    saves = was && (t == RB_WINDOWS || is_linux(t)) && rb_is_dir(kept);
     if (saves && !rb_rename(kept, fresh)) {
         rb_rename(c->old, c->out);
         return fail(c, "cannot move the saved games (is the game running?) in", c->out);
