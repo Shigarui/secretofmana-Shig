@@ -103,7 +103,7 @@ it while you play; phones and tablets are held on their side. Here is the flight
 | Phase | State |
 |---|---|
 | Converted | The whole game, title to staff roll, both versions from one source: 348 C files, about 71,000 lines with headers. [docs/som/native/coverage](docs/som/native/coverage) says what became of each routine of the original |
-| Built | macOS, iOS, Windows, Linux and Android, both versions, December 22, 2026. Started on Windows, Linux and an Android emulator, and on an iPhone; not yet on a real Android phone |
+| Built | macOS, iOS, Windows, Linux and Android, both versions, December 22, 2026. Started on Windows, Linux, Android and an iPhone |
 | Compared with the original | US, in part: see [Checks](#checks). Japan: played by the same scripts, not compared |
 | Enhanced | Two or three machines on one network play together, each with its own picture ([NETWORK.md](docs/som/native/NETWORK.md)) |
 | Enhanced | The picture takes the window's shape, from 8:7 to the widest ([VIEW.md](docs/som/native/VIEW.md)); compiled for both versions, the US version looked at in about two dozen places, not played through yet |
