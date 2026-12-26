@@ -12,7 +12,7 @@
  * beside usr/bin; else game/ beside the builder.
  *
  * Arguments fill in the choices, --rom once for each file, and --build starts the build:
- *   --target linux|linux-x86_64|linux-arm64|android  --rom FILE  --dest DIR  --build
+ *   --target linux|linux-x86_64|linux-arm64|android|android-x86_64  --rom FILE  --dest DIR  --build
  * With --cli first it builds without a window (core/cli.c): over SSH, say. RB_SNAPSHOT=DIR goes
  * through the pages by itself, off the screen, and writes each to DIR as a PNG. */
 #include <gtk/gtk.h>
@@ -54,7 +54,7 @@ static const char *dest_dir(void)
     const char *home = g_get_home_dir(), *desk = g_get_user_special_dir(G_USER_DIRECTORY_DESKTOP);
     if (s_dest[0])
         return s_dest;
-    if (s_target == RB_ANDROID)
+    if (rb_is_android(s_target))
         snprintf(own, sizeof own, "%s", desk ? desk : home);
     else
         snprintf(own, sizeof own, "%s/Games", home);
@@ -357,7 +357,7 @@ static void page_build(void)
 /* the build's folder: for an .apk the one it is in */
 static void on_show(void)
 {
-    char *dir = s_target == RB_ANDROID ? g_path_get_dirname(s_out) : g_strdup(s_out), *uri = g_filename_to_uri(dir, NULL, NULL);
+    char *dir = rb_is_android(s_target) ? g_path_get_dirname(s_out) : g_strdup(s_out), *uri = g_filename_to_uri(dir, NULL, NULL);
     if (uri)
         gtk_show_uri_on_window(GTK_WINDOW(s_win), uri, GDK_CURRENT_TIME, NULL);
     g_free(uri);

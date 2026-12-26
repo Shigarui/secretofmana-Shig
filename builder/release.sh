@@ -61,9 +61,9 @@ If you have a build from an earlier Builder, build again into the same place. Yo
 
 | The Builder on | builds for |
 |---|---|
-| macOS | the Mac, the iPhone and iPad, Android |
-| Windows | Windows, Android |
-| Linux, x86-64 or ARM | Linux on either processor, Android |
+| macOS | the Mac, the iPhone and iPad, Android on ARM or x86-64 |
+| Windows | Windows, Android on ARM or x86-64 |
+| Linux, x86-64 or ARM | Linux on either processor, Android on ARM or x86-64 |
 
 The game's data is copyrighted, so the Builder does not include it: you provide a ROM of your cartridge, the Builder checks it by MD5, converts the data the game needs from it, and makes a game that runs on its own. Nothing you provide is needed once the build is done. The game is written in C from the decompilation and compiled natively, with no emulation: [what is better than on the console, and what is not done yet](${REPO}#the-native-game-secret-of-mana-remastered).
 
@@ -87,7 +87,7 @@ On a computer they are beside the game: on a Mac in the folder \`secret-of-mana-
 
 ### Installing on a phone or tablet
 - **iPhone and iPad** (iOS 15 or later): where your Mac has Xcode signing, the .ipa is signed with it, ready to install from Xcode (Devices and Simulators) or Apple Configurator. Otherwise it is unsigned, for you to sign and install with a tool such as AltStore or Sideloadly.
-- **Android** (8 or later, 64-bit ARM and Vulkan): copy the .apk to the phone or tablet and open it there. It is signed with a key of your own that the Builder makes and keeps; the last page says where. Keep that file: a newer build installs over this one, and your saves stay, only with the same key.
+- **Android** (8 or later, with Vulkan): choose Android (ARM) for almost every phone and tablet, Android (x86-64) for a device with an Intel or AMD processor. Copy the .apk to the phone or tablet and open it there. It is signed with a key of your own that the Builder makes and keeps; the last page says where. Keep that file: a newer build installs over this one, and your saves stay, only with the same key.
 
 Source: [builder/](${REPO}/tree/$REV/builder), [native/som/](${REPO}/tree/$REV/native/som).
 EOF

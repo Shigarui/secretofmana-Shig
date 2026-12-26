@@ -55,7 +55,8 @@ static const struct { const char *name, *arg, *dir, *ext; } k_target[RB_TARGETS]
     { "Windows", "windows", "windows", "" },
     { "Linux (x86-64)", "linux-x86_64", "linux-x86_64", " (x86-64)" },
     { "Linux (ARM)", "linux-arm64", "linux-aarch64", " (ARM)" },
-    { "Android", "android", "android.apk", ".apk" },
+    { "Android (ARM)", "android-arm64", "android-arm64.apk", ".apk" },
+    { "Android (x86-64)", "android-x86_64", "android-x86_64.apk", " (x86-64).apk" },
 };
 
 const char *rb_file_name(int f) { return k_file[f].name; }
@@ -64,6 +65,8 @@ const char *rb_file_md5(int f) { return k_file[f].md5; }
 const char *rb_target_name(int t) { return k_target[t].name; }
 const char *rb_target_arg_of(int t) { return k_target[t].arg; }
 int rb_runs_here(int t) { return t == (int)HERE; }
+
+int rb_is_android(int t) { return t == RB_ANDROID || t == RB_ANDROID_X86; }
 
 static int is_linux(int t) { return t == RB_LINUX || t == RB_LINUX_ARM; }
 
@@ -76,6 +79,7 @@ int rb_targets(int out[RB_TARGETS])
     if (is_linux(HERE))
         out[n++] = (int)HERE == RB_LINUX ? RB_LINUX_ARM : RB_LINUX;
     out[n++] = RB_ANDROID;
+    out[n++] = RB_ANDROID_X86;
     return n;
 }
 
@@ -84,6 +88,8 @@ int rb_target_arg(const char *s)
     int t[RB_TARGETS], n = rb_targets(t), i;
     if (is_linux(HERE) && !strcmp(s, "linux"))
         return HERE;
+    if (!strcmp(s, "android"))
+        return RB_ANDROID;
     for (i = 0; i < n; i++)
         if (!strcmp(s, k_target[t[i]].arg))
             return t[i];
@@ -257,7 +263,7 @@ int rb_output_exists(const rb_job *job, int *ours)
     if (ours) {
         if (job->target == RB_IOS) {
             *ours = ipa_ours(out);
-        } else if (job->target == RB_ANDROID) {
+        } else if (rb_is_android(job->target)) {
             *ours = rb_apk_has(out, APK_MARKER);
         } else {
             data_dir(job->target, out, dir, sizeof dir);
@@ -337,7 +343,7 @@ static int stage(ctx *c)
         return fail(c, "cannot clear", c->root);
     if (!rb_mkdirs(c->root))
         return fail(c, "cannot write in (is it writable?)", dest);
-    if (t == RB_ANDROID)
+    if (rb_is_android(t))
         return 1;                                           /* (made whole in finish) */
     shipped(k_target[t].dir, from, sizeof from);
     if (!rb_is_dir(from))
@@ -424,7 +430,7 @@ static int android(ctx *c, const char *staged)
     rb_asset add[2] = { { APK_MARKER, ver, sizeof ver - 1 }, { "assets/" PACK, NULL, 0 } };
     add[1].data = c->data;
     add[1].n = c->data_n;
-    shipped(k_target[RB_ANDROID].dir, from, sizeof from);
+    shipped(k_target[c->job->target].dir, from, sizeof from);
     if (!rb_exists(from))
         return fail(c, "the builder is missing a part of itself; download it again, and unzip all of it. Missing:", from);
     return rb_apk_make(from, add, 2, staged, c->err, c->errlen);
@@ -505,12 +511,12 @@ static int finish(ctx *c)
 {
     char dir[2048], to[2048], staged[2048];
     int t = c->job->target;
-    int file = t == RB_IOS || t == RB_ANDROID;              /* the build is one file, made in the folder */
+    int file = t == RB_IOS || rb_is_android(t);              /* the build is one file, made in the folder */
     if (file)
         rb_join(staged, sizeof staged, c->root, t == RB_IOS ? "game.ipa" : "game.apk");
     else
         snprintf(staged, sizeof staged, "%s", c->root);
-    if (t == RB_ANDROID) {
+    if (rb_is_android(t)) {
         if (!step(c, 0.85, "Packing and signing the .apk") || !android(c, staged))
             return 0;
     } else {
@@ -523,7 +529,7 @@ static int finish(ctx *c)
             return fail(c, "cannot write", to);
     }
 #ifdef __APPLE__
-    if (t != RB_ANDROID && !apple(c, staged))
+    if (!rb_is_android(t) && !apple(c, staged))
         return 0;
 #endif
     if (!step(c, 0.98, "Moving the build into place") || !place(c, staged))

@@ -8,7 +8,7 @@
  *   4 the result: the app, .ipa or .apk and what to do with it, or the error that stopped it
  *
  * Arguments fill in the choices, --rom once for each file:
- *   --target mac|ios|android  --rom FILE  --dest DIR
+ *   --target mac|ios|android|android-x86_64  --rom FILE  --dest DIR
  * With --cli first it builds without a window (core/cli.c). RB_SNAPSHOT=DIR goes through the
  * pages by itself, with no window on the screen, and writes each to DIR as a PNG. */
 #import <Cocoa/Cocoa.h>

@@ -13,6 +13,7 @@
  *   macOS     the Mac (.app), iPhone and iPad (.ipa), Android (.apk)
  *   Windows   Windows (a folder), Android
  *   Linux     Linux (a folder), on a PC's processor or an ARM one, Android
+ * and for Android on either processor, whichever the builder itself runs on.
  * One conversion serves them all.
  *
  * Paths are UTF-8 everywhere. rb_build reports progress through an rb_progress and stops
@@ -33,19 +34,22 @@ extern "C" {
 /* what the player provides: the first is needed, each other adds its language. The order is game.dat's, enum SomVersion */
 enum { RB_ROM_US, RB_ROM_JP, RB_ROM_FR, RB_ROM_DE, RB_FILES };
 /* what the build is for */
-enum { RB_MACOS, RB_IOS, RB_WINDOWS, RB_LINUX, RB_LINUX_ARM, RB_ANDROID, RB_TARGETS };    /* RB_LINUX: on x86-64 */
+enum { RB_MACOS, RB_IOS, RB_WINDOWS, RB_LINUX, RB_LINUX_ARM, RB_ANDROID, RB_ANDROID_X86, RB_TARGETS };
+                                              /* RB_LINUX: on x86-64; RB_ANDROID: on ARM */
 
 typedef void (*rb_progress)(void *ctx, double fraction, const char *status);
 
 const char *rb_file_name(int file);           /* "Secret of Mana (USA)", "Seiken Densetsu 2 (Japan)", ... */
 const char *rb_file_title(int file);          /* the same with what it is, for its line on the page */
 const char *rb_file_md5(int file);
-const char *rb_target_name(int target);       /* "Mac" / "iPhone and iPad" / "Windows" / "Linux (x86-64)" / "Linux (ARM)" / "Android" */
+const char *rb_target_name(int target);       /* "Mac" / "iPhone and iPad" / "Windows" / "Linux (x86-64)" / "Linux (ARM)" / "Android (ARM)" / "Android (x86-64)" */
 /* what this system's builder builds for, its own system first; how many */
 int rb_targets(int out[RB_TARGETS]);
+int rb_is_android(int target);                /* on either processor */
 int rb_runs_here(int target);                 /* the build runs on this computer: the first of them alone */
 /* what the build is called in its folder: "Secret of Mana.app", ".ipa", ".apk", or the
- * folder "Secret of Mana", with the processor behind it where that is not this computer's */
+ * folder "Secret of Mana", with the processor behind it where that is not this computer's, or
+ * for Android not ARM */
 const char *rb_output_name(int target);
 
 /* ---- checking what the player provides ---------------------------------------- */
@@ -86,8 +90,8 @@ void rb_android_key_path(char *out, size_t n);
 
 /* a build without a window: --cli --target NAME --rom FILE [--rom FILE...] --dest DIR; the exit status */
 int rb_cli(int argc, char **argv);
-/* the target an argument names ("mac", "ios", "windows", "linux-x86_64", "linux-arm64", "android"; "linux": of this
- * computer's processor), -1 none of this system's */
+/* the target an argument names ("mac", "ios", "windows", "linux-x86_64", "linux-arm64", "android-arm64",
+ * "android-x86_64"; "linux": of this computer's processor; "android": of ARM), -1 none of this system's */
 const char *rb_target_arg_of(int target);     /* and the other way round */
 int rb_target_arg(const char *s);
 
@@ -104,7 +108,7 @@ void rb_ready_text(int target, int is_signed, char *out, size_t n);
 
 /* ---- supplied by each front end -------------------------------------------------- */
 /* the folder with the game the builder ships: in it mac/, ios/, windows/, linux-x86_64/, linux-aarch64/ (those
- * this system builds for) and android.apk */
+ * this system builds for), android-arm64.apk and android-x86_64.apk */
 void rb_host_game(char *path, size_t n);
 
 /* ---- MD5 (md5.c) ------------------------------------------------------------------ */

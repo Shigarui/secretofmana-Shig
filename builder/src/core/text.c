@@ -16,8 +16,10 @@ const char *rb_target_what(int target)
     case RB_WINDOWS: return "A folder with the game in it, for 64-bit Windows 10 or later.";
     case RB_LINUX: return "A folder with the game in it, for 64-bit PCs and the Steam Deck. It draws with Vulkan.";
     case RB_LINUX_ARM: return "A folder with the game in it, for handhelds and computers with a 64-bit ARM processor. It draws with Vulkan.";
-    default: return "An .apk, for phones and tablets with Android 8 or later, a 64-bit ARM processor and Vulkan, played by "
-                    "touch or with a game controller.";
+    case RB_ANDROID: return "An .apk, for Android 8 or later on a 64-bit ARM processor, as almost every phone and tablet has, with "
+                            "Vulkan. Played by touch or with a game controller.";
+    default: return "An .apk, for Android 8 or later on a 64-bit Intel or AMD processor, as in some tablets, Chromebooks and Android "
+                    "on a PC, with Vulkan.";
     }
 }
 
@@ -48,7 +50,7 @@ void rb_check_text(int file, const char *name, const rb_check *c, char *out, siz
 
 const char *rb_saves_kept(int target)
 {
-    return target == RB_IOS || target == RB_ANDROID
+    return target == RB_IOS || rb_is_android(target)
         ? "Your saved games are on the device, not in this file."
         : target == RB_MACOS ? "Your saved games are kept; they are in a folder beside the app, not in it."
         : "Your saved games are kept: the folder \"save\" goes over into the new build.";
@@ -88,7 +90,7 @@ void rb_ready_text(int target, int is_signed, char *out, size_t n)
         break;
     default:
         rb_android_key_path(key, sizeof key);
-        snprintf(out, n, "Copy it to your phone or tablet and open it there; Android asks once whether that app may "
+        snprintf(out, n, "Copy it to your device and open it there; Android asks once whether that app may "
                          "install others. Or, with a cable and Android's platform tools: adb install -r, and the file. "
                          "Among your apps it is called " RB_GAME ".\n\n"
                          "It is signed with a key of your own, which the builder made and keeps at\n%s\n"

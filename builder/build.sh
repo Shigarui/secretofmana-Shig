@@ -13,6 +13,7 @@
 #     SecretOfManaBuilder-VERSION-Linux-arm64.AppImage   (usr/share/secret-of-mana-builder/game), for a
 #                                                        PC and for a computer with an ARM processor:
 #                                                        each for Linux on either, or Android
+#     Every one of them builds for Android on ARM and on x86-64.
 #
 # Each carries the native game (native/som on nativeshvc) for each system it builds for, with none of
 # the cartridges' data: the game reads game.dat, which the Builder's converter
@@ -110,7 +111,7 @@ TITLE="Secret of Mana"
 P=secretofmana
 
 # ---- the game for each system, all at once, the processors shared out among them
-TARGETS=android
+TARGETS="android-arm64-v8a android-x86_64"
 [ -z "$DO_MAC" ] || TARGETS="$TARGETS macos-arm64 macos-x86_64 ios"
 [ -z "$DO_WIN" ] || TARGETS="$TARGETS windows"
 [ -z "$DO_LINUX" ] || TARGETS="$TARGETS linux-x86_64 linux-aarch64"
@@ -126,7 +127,7 @@ game() {                                # target
         ios) set -- -DNSHVC_HOST=ios -DNSHVC_RENDER=metal -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
                      -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
                      -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0;;
-        android) set -- -DNSHVC_HOST=android -DNSHVC_RENDER=vulkan -DANDROID_ABI=arm64-v8a \
+        android-*) set -- -DNSHVC_HOST=android -DNSHVC_RENDER=vulkan -DANDROID_ABI="${1#android-}" \
                      -DANDROID_PLATFORM=android-26 -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake";;
         windows) set -- -DNSHVC_HOST=windows -DNSHVC_RENDER=d3d12 -DCMAKE_SYSTEM_NAME=Windows \
                      -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres;;
@@ -161,19 +162,23 @@ clear_out payload apk
 # Android: whole but for the data and the signature, which the Builder adds. The icon's picture is all inside what every
 # launcher shows of it, 72 of 108
 A=$B/apk
-mkdir -p "$A/res/mipmap-nodpi" "$A/res/mipmap-anydpi-v26" "$A/res/values" "$A/lib/arm64-v8a" "$B/payload/android"
+mkdir -p "$A/res/mipmap-nodpi" "$A/res/mipmap-anydpi-v26" "$A/res/values" "$B/payload/android"
 sips -z 432 432 "$T/native/som/icon/icon.png" --padToHeightWidth 648 648 --padColor 1C3A20 \
     --out "$A/res/mipmap-nodpi/icon_front.png" >/dev/null
 cp "$S/android/icon.xml" "$A/res/mipmap-anydpi-v26/icon.xml"
 cp "$S/android/colors.xml" "$A/res/values/colors.xml"
 fill "$S/android/AndroidManifest.xml" "$A/AndroidManifest.xml"
-cp "$B/game/android/apk/lib/arm64-v8a/libsom.so" "$A/lib/arm64-v8a/"
-"$LLVM/llvm-strip" "$A/lib/arm64-v8a/libsom.so"
 "$BT/aapt2" compile --dir "$A/res" -o "$A/res.zip"
 "$BT/aapt2" link -o "$A/base.apk" -I "$ANDROID_HOME/platforms/android-35/android.jar" --manifest "$A/AndroidManifest.xml" \
     --min-sdk-version 26 --target-sdk-version 35 --version-code $VERSION_CODE --version-name "$VERSION" "$A/res.zip"
-(cd "$A" && zip -qrX base.apk lib)
-"$BT/zipalign" -f -P 16 4 "$A/base.apk" "$B/payload/android/game.apk"
+for ABI in arm64-v8a x86_64; do         # a package for each processor, the same but for the game's code
+    [ $ABI = x86_64 ] && CPU=x86_64 || CPU=arm64
+    mkdir -p "$A/$CPU/lib/$ABI"
+    "$LLVM/llvm-strip" -o "$A/$CPU/lib/$ABI/libsom.so" "$B/game/android-$ABI/apk/lib/$ABI/libsom.so"
+    cp "$A/base.apk" "$A/$CPU/game.apk"
+    (cd "$A/$CPU" && zip -qrX game.apk lib)
+    "$BT/zipalign" -f -P 16 4 "$A/$CPU/game.apk" "$B/payload/android/android-$CPU.apk"
+done
 
 if [ -n "$DO_MAC" ]; then
     D=$B/payload/macos
@@ -195,7 +200,7 @@ if [ -n "$DO_MAC" ]; then
     fill "$S/src/mac/game-ios-Info.plist" "$D/ios/Info.plist"
     printf 'APPL????' > "$D/ios/PkgInfo"
     plutil -lint -s "$D/ios/Info.plist"
-    cp "$B/payload/android/game.apk" "$D/android.apk"
+    cp "$B/payload/android/"*.apk "$D/"
     cp "$S/src/mac/ios_sign.sh" "$B/payload/macos/"
 fi
 if [ -n "$DO_WIN" ]; then
@@ -204,7 +209,7 @@ if [ -n "$DO_WIN" ]; then
     x86_64-w64-mingw32-strip -o "$D/windows/$P.exe" "$B/game/windows/som.exe"
     fill "$S/README.game.txt" "$D/windows/README.txt"
     perl -pi -e 's/\n/\r\n/' "$D/windows/README.txt"
-    cp "$B/payload/android/game.apk" "$D/android.apk"
+    cp "$B/payload/android/"*.apk "$D/"
 fi
 if [ -n "$DO_LINUX" ]; then
     for CPU in x86_64 aarch64; do
@@ -218,7 +223,7 @@ if [ -n "$DO_LINUX" ]; then
         chmod 755 "$D/install.sh"
         fill "$S/README.game.txt" "$D/README.txt"
     done
-    cp "$B/payload/android/game.apk" "$B/payload/linux/android.apk"
+    cp "$B/payload/android/"*.apk "$B/payload/linux/"
 fi
 
 # ---- the converter: its lists, and what it makes of each file, and of the American one or it and the Japanese for the New Game +

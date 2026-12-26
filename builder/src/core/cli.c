@@ -1,8 +1,9 @@
 /* cli.c: a build without a window, the same on every system:
  *
- *   --cli --target mac|ios|windows|linux|linux-x86_64|linux-arm64|android --rom FILE [--rom FILE...] --dest DIR
+ *   --cli --target mac|ios|windows|linux|linux-x86_64|linux-arm64|android|android-arm64|android-x86_64
+ *         --rom FILE [--rom FILE...] --dest DIR
  *
- * --target is this system by default. --rom names Secret of Mana's ROM, and what adds to it, in any
+ * --target is this system by default; android is the same as android-arm64. --rom names Secret of Mana's ROM, and what adds to it, in any
  * order: which one a file is, it says itself. An earlier build of this builder's is replaced. */
 #include <stdlib.h>
 #include <string.h>
@@ -73,7 +74,7 @@ int rb_cli(int argc, char **argv)
     printf("Built %s\n", out);
     if (job.target == RB_IOS)
         printf(rb_ios_signing(err, sizeof err) ? "Signed by %s\n" : "Not signed: sign it when you install it\n", err);
-    if (job.target == RB_ANDROID) {
+    if (rb_is_android(job.target)) {
         rb_android_key_path(out, sizeof out);
         printf("Signed with your key, %s: keep it, for Android takes an update only with the same one\n", out);
     }

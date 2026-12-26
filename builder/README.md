@@ -8,9 +8,9 @@ installed. Nothing in it is game data.
 
    | The Builder on | builds for |
    |---|---|
-   | macOS | the Mac (`.app`), the iPhone and iPad (`.ipa`), Android (`.apk`) |
-   | Windows | Windows (a folder with the game in it), Android (`.apk`) |
-   | Linux, x86-64 or ARM | Linux on either processor (a folder with the game in it), Android (`.apk`) |
+   | macOS | the Mac (`.app`), the iPhone and iPad (`.ipa`), Android on ARM or x86-64 (`.apk`) |
+   | Windows | Windows (a folder with the game in it), Android on ARM or x86-64 (`.apk`) |
+   | Linux, x86-64 or ARM | Linux on either processor (a folder with the game in it), Android on ARM or x86-64 (`.apk`) |
 
 2. The player's files, and the folder to build into. The Builder shows the MD5 it expects of each and
    the file's own, and builds only from files that match. A copier's header, 512 bytes before a
@@ -57,7 +57,7 @@ The pause menu's quick save (`quick.sav`) moves with them, but only the version 
 |---|---|
 | The Builder, and the game it builds for the computer it runs on | macOS 12 or later, Apple silicon or Intel; 64-bit Windows 10 or later, Direct3D 12; Linux on x86-64 with glibc 2.31 or later, or on 64-bit ARM with glibc 2.35 or later, a Vulkan driver, and GTK 3 for the Builder |
 | iPhone and iPad | iOS and iPadOS 15 or later |
-| Android | 8 or later, 64-bit ARM and Vulkan |
+| Android | 8 or later, a 64-bit ARM or x86-64 processor, and Vulkan |
 
 ### iPhone and iPad: signing
 
@@ -134,7 +134,8 @@ name other commits.
 
 The same on every system. `--rom` names each of the player's files, in any order: the Builder tells
 which is which. `--target` is one of
-`mac`, `ios`, `windows`, `linux`, `linux-x86_64`, `linux-arm64` and `android` that the system builds
-for, itself when none is named; `linux` is Linux on the processor the Builder runs on. Without `--cli` the same arguments fill in the pages, and on Windows and Linux `--build`
+`mac`, `ios`, `windows`, `linux`, `linux-x86_64`, `linux-arm64`, `android`, `android-arm64` and
+`android-x86_64` that the system builds for, itself when none is named; `linux` is Linux on the processor
+the Builder runs on, and `android` is Android on ARM. Without `--cli` the same arguments fill in the pages, and on Windows and Linux `--build`
 starts the build. `RB_SNAPSHOT=DIR` walks through the pages and writes a picture of each to DIR: on the
 Mac and Linux nothing is shown on the screen.
