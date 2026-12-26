@@ -24,7 +24,7 @@
 
 enum { P_TARGET = 1, P_FILES, P_BUILD, P_RESULT };
 
-static GtkWidget *s_win, *s_page_box, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_filetext[RB_FILES];
+static GtkWidget *s_win, *s_page_box, *s_scroll, *s_content, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_filetext[RB_FILES];
 static int s_page, s_target = RB_LINUX;
 static char s_dest[4096];                   /* chosen; empty: the target's own (dest_dir) */
 static char s_file[RB_FILES][4096];         /* empty: not chosen */
@@ -72,8 +72,28 @@ static void clear_page(int page)
     s_page_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width(GTK_CONTAINER(s_page_box), 24);
     gtk_container_add(GTK_CONTAINER(s_win), s_page_box);
+    s_content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    s_scroll = gtk_scrolled_window_new(NULL, NULL);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(s_scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_container_add(GTK_CONTAINER(s_scroll), s_content);
+    gtk_box_pack_start(GTK_BOX(s_page_box), s_scroll, TRUE, TRUE, 0);
     s_bar = s_status = s_build = s_cancel_btn = NULL;
     memset(s_filetext, 0, sizeof s_filetext);
+}
+
+/* The window grows with the page, up to what the screen has room for: a Steam Deck's is 800 high. Past that the page scrolls, and the
+   buttons stay in sight. */
+static void fit_page(void)
+{
+    enum { WIDTH = 640 - 2 * 24, AROUND = 140 };    /* AROUND: our borders and buttons, and the window's title */
+    GdkDisplay *d = gdk_display_get_default();
+    GdkMonitor *m = gdk_display_get_primary_monitor(d);
+    GdkRectangle room = { 0, 0, 0, 720 };
+    int height;
+    if (m || (m = gdk_display_get_monitor(d, 0)) != NULL)
+        gdk_monitor_get_workarea(m, &room);
+    gtk_widget_get_preferred_height_for_width(s_content, WIDTH, NULL, &height);
+    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(s_scroll), MAX(200, MIN(height, room.height - AROUND)));
 }
 
 static GtkWidget *label(const char *markup, int wrap)
@@ -89,7 +109,7 @@ static GtkWidget *label(const char *markup, int wrap)
 
 static GtkWidget *put(GtkWidget *w)
 {
-    gtk_box_pack_start(GTK_BOX(s_page_box), w, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(s_content), w, FALSE, FALSE, 0);
     return w;
 }
 
@@ -116,8 +136,7 @@ static GtkWidget *path_label(const char *s)
 /* the buttons' row, at the bottom right */
 static GtkWidget *buttons(void)
 {
-    GtkWidget *spacer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_box_pack_start(GTK_BOX(s_page_box), spacer, TRUE, TRUE, 0);
+    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_box_pack_end(GTK_BOX(s_page_box), row, FALSE, FALSE, 0);
     return row;
 }
@@ -139,6 +158,8 @@ static gboolean snapshot(gpointer);
 
 static void show_page(void)
 {
+    gtk_widget_show_all(s_page_box);
+    fit_page();
     gtk_widget_show_all(s_win);
     if (s_snapshots)
         g_timeout_add(400, snapshot, NULL);
@@ -270,6 +291,7 @@ static void show_checks(void)
         gtk_label_set_markup(GTK_LABEL(s_filetext[f]), m);
         g_free(m);
     }
+    fit_page();
 }
 
 /* a bold line with a Choose button at its end */
@@ -289,7 +311,7 @@ static void page_files(void)
     GtkWidget *r;
     int f;
     clear_page(P_FILES);
-    gtk_box_set_spacing(GTK_BOX(s_page_box), 6);
+    gtk_box_set_spacing(GTK_BOX(s_content), 6);
     title("Your copy of the game");
     text(rb_files_what());
     for (f = 0; f < RB_FILES; f++) {
