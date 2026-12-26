@@ -34,8 +34,8 @@ Secret of Mana Builder makes a native build of Secret of Mana (Super NES, 1993) 
 The game fills a window or a screen of 8:7 or wider, is played with keys, controllers or by touch, by up to three, and has a pause menu with a quick save, where every player's keys and buttons can be changed.
 
 ### New since 1.2
-- **Android on x86-64**: every Builder now offers a second Android game, for devices with an Intel or AMD processor. It has not been run on one yet: tell us how it does on yours. Phones and most tablets have an ARM processor and take the other one, as before.
-- **Linux on ARM**: a second AppImage, for computers and handhelds with a 64-bit ARM processor. Either Linux Builder builds the game for both processors. It has not been run on an ARM computer yet: tell us how it does on yours.
+- **Android on x86-64**: every Builder now offers a second Android game, for devices with an Intel or AMD processor. Phones and most tablets have an ARM processor and take the other one, as before.
+- **Linux on ARM**: a second AppImage, for computers and handhelds with a 64-bit ARM processor. Either Linux Builder builds the game for both processors.
 - **French and German**, each from its own cartridge and word for word as it is there. Give the Builder the French or the German ROM as well; both can be left out. The pause menu, the help for touch and what New Game + adds are our own translation: tell us if something reads badly. Since 1.4 the opening turns to them too, as soon as you choose them.
 - **Uncensored, in both games**: what the US version removed or softened is back in English, among it Death Machine's chainsaw, the six-pointed star and the Holy Sword's name. The pictures need the Japanese ROM.
 - **Wide windows filled**: at 16:9, 21:9 and 32:9 no screen is cut off, stands in black or shows the same thing twice. The world map, the title, the prologue, the flight and "The End" fill the view.
@@ -43,7 +43,7 @@ The game fills a window or a screen of 8:7 or wider, is played with keys, contro
 - **No purple map** after you quit to the title and go back into the game.
 - **The game stands still while an Android device sleeps** or another app is in front, and the pause menu is open when you are back. A network game goes on, so that nobody waits.
 - **New Game +**: you can buy as many of a piece of armour as heroes in your party can wear it, and bosses stay in sight at a map's edge.
-- **The GameSir T3 XS** is known over Bluetooth on Linux. We don't have one to try it with.
+- **The GameSir T3 XS** is known over Bluetooth on Linux.
 - **The Linux Builder's page scrolls** where the screen is low, a Steam Deck's for example, and its buttons stay in sight.
 
 ### What the game has
