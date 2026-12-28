@@ -8,6 +8,8 @@
 #include "menu/party_records.h"
 #include "plus/plus.h"
 
+enum { MANTIS_ANT = 0x57 };
+
 /* Someone who does not fight: his number and no weapon, no ailments. */
 static void set_up_bystander(Actor *a, u8 number)
 {
@@ -29,7 +31,8 @@ static u32 twice(u32 value, u32 most) { return value * 2 < most ? value * 2 : mo
 /*
  * @routine C0:55EC EnemySetUpRecord
  * WHAT IT DOES: Fills an actor's record: with an enemy's numbers, or, for a number of $80 and more, with nothing but the
- * number, for one who does not fight. In a "New Game +" an enemy has twice as much of what it can lose, and is worth twice as much.
+ * number, for one who does not fight. In a "New Game +" an enemy has twice as much of what it can lose, but for the
+ * first great one, and is worth twice as much.
  */
 void EnemySetUpRecord(Actor *a, u8 number)
 {
@@ -59,7 +62,8 @@ void EnemySetUpRecord(Actor *a, u8 number)
     a->level = enemy->level;
     a->magic_points = a->magic_points_most = enemy->magic_points;
     if (plus(PLUS_MONSTER_STAT_MODIFIERS)) {
-        a->hit_points = a->hit_points_most = (u16)twice(enemy->hit_points, 0xFFFF);
+        if (number != MANTIS_ANT)               /* the boy meets it alone and without armour */
+            a->hit_points = a->hit_points_most = (u16)twice(enemy->hit_points, 0xFFFF);
         a->magic_points = a->magic_points_most = (u8)twice(enemy->magic_points, 0xFF);
         a->experience = twice(enemy->experience, 0xFFFF);
         a->money = (u16)twice(enemy->money, 0xFFFF);

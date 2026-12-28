@@ -11,9 +11,7 @@
 
 enum { HOLDS_WEAPON_UP = 0x11, BEATS_DRUM = 5 };        /* Actor.set_animation */
 enum {
-    LASTS = 14,                         /* frames for which he goes on when the button is let go */
-    FRESH = 24,                         /* frames before it tires him */
-    MOST_TIRED = 49                     /* of a->recharge, by blocking */
+    LASTS = 14                          /* frames for which he goes on when the button is let go */
 };
 
 /* He can go on as he is, whatever is held. */
@@ -62,23 +60,12 @@ static bool hold_up(Actor *hero, u16 held)
 {
     if (hero->deed != DEED_NONE)
         return false;
-    if (!hero->blocks) {
-        if (!may_begin(hero))
-            return false;
-        hero->block_left = FRESH;
-    }
+    if (!hero->blocks && !may_begin(hero))
+        return false;
     hero->set_animation = HOLDS_WEAPON_UP;
     face_by_directions(hero, held);
     hero->blocks = true;
     hero->block_lasts = LASTS;
-    if (hero->block_left != 0) {
-        hero->block_left--;
-    } else if (plus(PLUS_BLOCKING_DRAINS_STAMINA)) {
-        if (hero->recharge > MOST_TIRED)
-            return false;
-        if (!(hero->magic & MAGIC_EVADE_UP))            /* the spell that makes him fast */
-            hero->recharge++;
-    }
     return true;
 }
 
@@ -92,14 +79,16 @@ static bool let_go(Actor *hero)
         return false;
     }
     hero->block_lasts--;
-    hero->block_left = FRESH;
     hero->set_animation = HOLDS_WEAPON_UP;
     return true;
 }
 
-/* By touch one thumb blocks and strikes: a tap on the weapon while he still goes on holding it up counts as soon as he is done, where a
-   button's press is lost. */
-static KEEP bool strikes_next[PLAYERS];
+/* By touch one thumb blocks and the other strikes: a tap on the weapon counts at once, though the shield is held or he still goes on for a
+   moment, where a button's press is lost. Held on, the shield is up again after the blow. */
+static bool strikes_out_of_it(const Actor *hero, int player)
+{
+    return hero->blocks && hero->deed == DEED_NONE && g.pads_pressed[player] & BUTTON_B && told_flag(player, TOLD_BY_TOUCH);
+}
 
 void plus_blocking_step(void)
 {
@@ -109,22 +98,18 @@ void plus_blocking_step(void)
     for (int player = 0; player < PLAYERS; player++) {
         Actor *hero = PlayerHero(player);
 
-        if (hero == NULL || !may_block(hero)) {
-            strikes_next[player] = false;
+        if (hero == NULL || !may_block(hero))
             continue;
-        }
         const bool asked = g.pads_held[player] & BUTTON_R && hero->deed == DEED_NONE;
 
         led[actor_number(hero)] = true;
-        if (asked)
-            strikes_next[player] = false;
-        else if (hero->blocks && g.pads_pressed[player] & BUTTON_B && told_flag(player, TOLD_BY_TOUCH))
-            strikes_next[player] = true;
+        if (strikes_out_of_it(hero, player)) {
+            put_down(hero);
+            hero->block_lasts = 0;
+            continue;
+        }
         if (!(asked ? hold_up(hero, g.pads_held[player]) : let_go(hero))) {
             put_down(hero);
-            if (strikes_next[player])
-                g.pads_pressed[player] |= BUTTON_B;
-            strikes_next[player] = false;
             continue;
         }
         /* he neither walks nor does anything else, but his weapon can be charged */
@@ -194,6 +179,10 @@ static bool throws(Actor *hero, Actor *enemy, const HeroGap *gap)
     return true;
 }
 
+static KEEP u8 blocked[HEROES];
+
+u8 plus_blows_blocked(const Actor *hero) { return blocked[actor_number(hero)]; }
+
 bool plus_blocks_blow(Actor *struck, Actor *attacker)
 {
     enum { SOUND_TURNED_AWAY = 0x80 };
@@ -205,6 +194,7 @@ bool plus_blocks_blow(Actor *struck, Actor *attacker)
 
     if (looks_away(struck, gap))
         return false;
+    blocked[actor_number(struck)]++;
     if (!throws(struck, attacker, gap)) {
         ObjectAskSound(struck, SOUND_TURNED_AWAY);
         struck->act = ACT_HERO_TURNS_AWAY;

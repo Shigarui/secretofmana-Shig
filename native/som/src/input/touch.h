@@ -6,9 +6,9 @@
  * finger is on the picture itself: it turns the ring, taps what it wants. A flight has a stick, and controls that rise and sink. The
  * console's own buttons are nowhere.
  *
- * A finger keeps what it landed on until it is lifted. From the weapon it may slide to what goes with that, with the weapon still held: to
- * the control that keeps the hero's facing, and in a "New Game +" to blocking. The stick is wherever a finger lands left of the middle, off
- * any control.
+ * A finger keeps what it landed on until it is lifted. From the weapon it may slide to the control that keeps the hero's facing, with the
+ * weapon still held. In a "New Game +" blocking is beside the stick, for the same thumb, which turns the hero from there. The stick is
+ * wherever a finger lands left of the middle, off any control.
  */
 #ifndef SOM_TOUCH_H
 #define SOM_TOUCH_H

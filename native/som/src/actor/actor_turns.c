@@ -8,6 +8,7 @@
 #include "engine/spell_levels.h"
 #include "menu/actor_acts.h"
 #include "menu/actor_turn.h"
+#include "plus/bosses.h"
 #include "sprite/script_run.h"
 
 /* ---- blows ---- */
@@ -113,7 +114,7 @@ static bool run_routine(Actor *a, bool *had_turn)
         check_blows(a);
     }
     a->boss.frames++;
-    a->boss.rested++;
+    a->boss.rested = plus_boss_waits(a) ? 0 : a->boss.rested + 1;
     return a->boss.routine(a);
 }
 
@@ -160,6 +161,7 @@ Progress ActorRunFrame(void)
     case BEGIN:
         if (g.frame_turn == 0)
             ActorSlotsStart();
+        plus_boss_frame();
         actor_blocks_sent = 0;
         number = 0;
         in_turn = false;

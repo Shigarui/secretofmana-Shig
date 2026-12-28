@@ -540,7 +540,6 @@ struct Actor {
     u8 strike_shown;                   /* 0, or one more than the PlusScript he strikes with now (that for facing up) */
     bool blocks;                       /* he holds his weapon against blows */
     u8 block_lasts;                    /* frames for which he still does when the button is let go */
-    u8 block_left;                     /* frames until holding on tires him */
     u8 charge_skips;                   /* which frames the charge of a middle level leaves out: 2 the next one */
     /* from here to `boss` the part of the fighting rules, which StatusRecordClear() empties as a whole: nothing else may
        stand among these fields */

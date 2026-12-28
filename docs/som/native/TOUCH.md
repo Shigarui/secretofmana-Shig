@@ -22,12 +22,15 @@ In a "New Game +" ([PLUS.md](PLUS.md)) there are besides:
 |---|---|---|
 | His other weapon | changes to it | he has chosen one; grey while somebody else holds it or he is not free |
 | Quick | the quick menu | he has companions with magic, or there are items |
-| Shield | held, he blocks, and the stick turns him. The thumb slides up to it from the weapon, which stays held: he charges while he blocks. The hero himself can be held as well | the map has fights; grey while he cannot block, as when the weapon recharges |
+| Shield | held, he blocks; dragged from where it landed, the thumb turns him. The hero himself can be held as well | the map has fights; grey while he cannot block, as when his weapon still recharges |
 
-There the shield is over the weapon, the other weapon over the shield, and what keeps the facing has the place of Menu, which goes while he charges.
+The shield is beside the stick, for the left thumb, so that the right one stays on the weapon. The other weapon is over that, with room between them for what
+keeps the facing.
 
-A tap on the weapon just after the shield is let go is not lost, though the hero still holds his weapon up for 14 frames: he strikes as soon as he is done
-(`plus/blocking.c`). On a pad that press does nothing, but there two fingers do what is one thumb's work here.
+A tap on the weapon strikes at once, though the shield is held or the hero would still hold his weapon up for 14 frames after it (`plus/blocking.c`). With the
+shield still held he blocks again after the blow, and with the weapon held as well he charges behind it. On a pad that press does nothing.
+
+For each blow the hero turns away the phone knocks once in his player's hand (`nshvc_knock`), if the phone's own setting for touch allows it. An iPad cannot.
 
 The finger on the stick turns him while he runs. In a barrel, which only running takes off, the weapon is grey.
 

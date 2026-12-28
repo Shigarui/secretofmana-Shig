@@ -8,6 +8,7 @@
 #include "input/told.h"
 #include "nshvc/nshvc.h"
 #include "pause/canvas.h"
+#include "plus/blocking.h"
 #include "plus/plus.h"
 
 enum { FINGERS = 10 };
@@ -18,6 +19,8 @@ typedef enum Role {
     ROLE_GOES_ON,                       /* anywhere: a text goes on, the title is left */
     ROLE_PICTURE                        /* on what the picture shows */
 } Role;
+/* The middle of it in window pixels, and how far the finger is from that, in points. */
+typedef struct Stick { float x, y, lean_x, lean_y; } Stick;
 typedef struct Finger {
     s32 id;
     bool down;
@@ -28,6 +31,7 @@ typedef struct Finger {
     bool asked;                         /* a text waited for a choice then */
     u16 other;                          /* what TOUCH_SWITCH stood for then: it asks for the way back at once */
     u16 held;                           /* the buttons that comes to */
+    Stick turns;                        /* on what blocks: the way it is dragged from where it landed turns the hero */
     int updates;                        /* since it landed */
     Actor *hero;                        /* whose portrait it is on; NULL once that has done something */
 } Finger;
@@ -36,8 +40,7 @@ static KEEP_HERE Finger fingers[FINGERS];
 static KEEP_HERE bool shown = TOUCH_DEVICE;
 static KEEP_HERE bool on_pause, landed;
 static KEEP_HERE float landed_x, landed_y;
-static KEEP_HERE float stick_x, stick_y;     /* its middle, and how far the finger is from that, in points */
-static KEEP_HERE float lean_x, lean_y;
+static KEEP_HERE Stick stick;                /* the one that is seen */
 static KEEP_HERE u16 held;
 
 static KEEP_HERE TouchFinger on_picture;
@@ -87,10 +90,10 @@ bool touch_steers(float *middle_x, float *middle_y, float *over_x, float *over_y
 {
     if (finger_as(ROLE_STICK) == NULL)
         return false;
-    *middle_x = stick_x;
-    *middle_y = stick_y;
-    *over_x = lean_x;
-    *over_y = lean_y;
+    *middle_x = stick.x;
+    *middle_y = stick.y;
+    *over_x = stick.lean_x;
+    *over_y = stick.lean_y;
     return true;
 }
 
@@ -201,25 +204,25 @@ static void put_stick(const TouchLayout *l, float x, float y)
     const nshvc_display d = nshvc_display_info();
     const float half = STICK_HALF * l->point;
 
-    stick_x = fmaxf(x, d.safe_left + half);
-    stick_y = fminf(y, (float)d.height - d.safe_bottom - half);
+    stick.x = fmaxf(x, d.safe_left + half);
+    stick.y = fminf(y, (float)d.height - d.safe_bottom - half);
 }
 
 /* How far the finger is from the middle, no further than the stick goes; past that the middle comes along. */
-static void lean(float x, float y, float point)
+static void lean(Stick *s, float x, float y, float point)
 {
     float away;
 
-    lean_x = (x - stick_x) / point;
-    lean_y = (y - stick_y) / point;
-    away = hypotf(lean_x, lean_y);
+    s->lean_x = (x - s->x) / point;
+    s->lean_y = (y - s->y) / point;
+    away = hypotf(s->lean_x, s->lean_y);
     if (away <= STICK_HALF)
         return;
-    lean_x *= STICK_HALF / away;
-    lean_y *= STICK_HALF / away;
+    s->lean_x *= STICK_HALF / away;
+    s->lean_y *= STICK_HALF / away;
     if (away > STICK_HALF * 1.5f) {
-        stick_x = x - lean_x * 1.5f * point;
-        stick_y = y - lean_y * 1.5f * point;
+        s->x = x - s->lean_x * 1.5f * point;
+        s->y = y - s->lean_y * 1.5f * point;
     }
 }
 
@@ -232,11 +235,11 @@ static bool takes_part(float own, float other, bool before)
     return own > other * (before ? ends : begins);
 }
 
-static u16 stick_directions(u16 before)
+static u16 stick_directions(const Stick *s, u16 before)
 {
     enum { BEGINS = 14, ENDS = 10 };                    /* points from the middle */
-    const float x = fabsf(lean_x), y = fabsf(lean_y);
-    const u16 across = lean_x < 0 ? BUTTON_LEFT : BUTTON_RIGHT, down = lean_y < 0 ? BUTTON_UP : BUTTON_DOWN;
+    const float x = fabsf(s->lean_x), y = fabsf(s->lean_y);
+    const u16 across = s->lean_x < 0 ? BUTTON_LEFT : BUTTON_RIGHT, down = s->lean_y < 0 ? BUTTON_UP : BUTTON_DOWN;
     u16 now = 0;
 
     if (hypotf(x, y) < (float)(before != 0 ? ENDS : BEGINS))
@@ -259,6 +262,7 @@ static bool may_steer(const TouchOffers *o, float x)
 static void land_on_piece(const TouchOffers *o, const TouchPlace *at, Finger *f, float x, float y)
 {
     f->role = ROLE_ONE;
+    f->turns = (Stick){ .x = x, .y = y };
     if (takes_pieces(o->scene) || f->piece == TOUCH_SECOND || f->piece == TOUCH_QUICK) {
         landed_on |= 1u << f->piece;
         on_piece_x = (x - at->x) / at->w / 2 + 0.5f;
@@ -355,28 +359,36 @@ static void begin_to_steer(const TouchOffers *o, const TouchLayout *l, Finger *f
 /* The thumb slides from the weapon to what a pad's player holds with another finger, and the weapon stays held. */
 static TouchPiece slid_to(const TouchOffers *o, const TouchLayout *l, const Finger *f, float x, float y)
 {
-    static const TouchPiece goes_with[] = { TOUCH_KEEP_FACING, TOUCH_BLOCK };
-
-    if (f->piece == TOUCH_ACT && f->scene == o->scene)
-        for (int i = 0; i < COUNT(goes_with); i++)
-            if (touch_offered(o, goes_with[i]) && outside(l, goes_with[i], x, y) == 0)
-                return goes_with[i];
+    if (f->piece == TOUCH_ACT && f->scene == o->scene && touch_offered(o, TOUCH_KEEP_FACING) && outside(l, TOUCH_KEEP_FACING, x, y) == 0)
+        return TOUCH_KEEP_FACING;
     return TOUCH_PIECES;
+}
+
+/* The thumb that blocks is the one that steers, so it turns the hero from there; while another finger is on the stick that one does. Where
+   he cannot block it does nothing: he would walk to whom he only meant to face. */
+static u16 directions_while_blocking(const TouchOffers *o, const TouchLayout *l, Finger *f, float x, float y)
+{
+    enum { DIRECTIONS = BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT };
+
+    lean(&f->turns, x, y, l->point);
+    return finger_as(ROLE_STICK) == NULL && touch_ready(o, TOUCH_BLOCK) ? stick_directions(&f->turns, f->held & DIRECTIONS) : 0;
 }
 
 /* What the finger holds where it is now. */
 static void hold(const TouchOffers *o, const TouchLayout *l, Finger *f, float x, float y)
 {
+    const u16 turned = f->piece == TOUCH_BLOCK ? directions_while_blocking(o, l, f, x, y) : 0;
+
     f->updates++;
     begin_to_steer(o, l, f, x, y);
     if (f->role == ROLE_STICK) {
-        lean(x, y, l->point);
-        f->held = touch_offered(o, TOUCH_STICK) ? stick_directions(f->held) : 0;
+        lean(&stick, x, y, l->point);
+        f->held = touch_offered(o, TOUCH_STICK) ? stick_directions(&stick, f->held) : 0;
         return;
     }
     if (f->role == ROLE_PICTURE)
         move_on_picture(l, x, y);
-    f->held = f->role == ROLE_GOES_ON ? button_to_go_on(o) : button_of(o, f->piece);
+    f->held = f->role == ROLE_GOES_ON ? button_to_go_on(o) : button_of(o, f->piece) | turned;
     if (f->scene != o->scene || (o->asks && !f->asked) || (f->piece == TOUCH_SWITCH && f->other != o->other))
         f->held = 0;
     f->slid_to = slid_to(o, l, f, x, y);
@@ -408,11 +420,27 @@ static bool is_there(const nshvc_input *in, s32 id)
     return false;
 }
 
+/* The phone knocks in the hand of the player whose hero has turned a blow away. A step ahead may be wrong about that, so it is seen here, from
+   what the last real update has left. */
+static void knock_for_blocked(void)
+{
+    static KEEP_HERE const Actor *whose;
+    static KEEP_HERE u8 seen;
+    const Actor *hero = PlayerHero(player_here());
+    const u8 blocked = hero != NULL ? plus_blows_blocked(hero) : 0;
+
+    if (shown && hero != NULL && hero == whose && blocked != seen)
+        nshvc_knock(1);
+    whose = hero;
+    seen = blocked;
+}
+
 void touch_read(const nshvc_input *in)
 {
     TouchOffers o;
     TouchLayout l;
 
+    knock_for_blocked();
     held = 0;
     on_pause = landed = lifted = false;
     landed_on = 0;

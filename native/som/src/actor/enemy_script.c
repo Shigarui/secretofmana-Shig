@@ -6,6 +6,7 @@
 #include "actor/actor_companions.h"
 #include "actor/actor_defeat.h"
 #include "actor/routines.h"
+#include "plus/bosses.h"
 
 /* boss.state. From ENEMY_ENDS on, an enemy may have a list of routines of its own. */
 enum { ENEMY_STARTS, ENEMY_CHOOSES, ENEMY_READS, ENEMY_PLAYS, ENEMY_ENDS, ENEMY_ENDS_SPARKS, ENEMY_ENDS_VANISH };
@@ -149,7 +150,8 @@ static bool step_is_done(Actor *a)
         }
     } else if (ActorWasStruck(a) && (a->boss.mood != MOOD_ATTACK || EnemyHasFallen(a))) {
         a->boss.mood = MOOD_STRUCK;
-        a->boss.pause = 0;
+        if (!plus_boss_waits(a))
+            a->boss.pause = 0;
         start_script(a, a->boss.struck_choice != NULL ? a->boss.struck_choice(a) : a->boss.struck_script);
         return true;
     }

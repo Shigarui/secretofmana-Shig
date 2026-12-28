@@ -6,6 +6,7 @@
 #include "menu/battle_messages.h"
 #include "menu/status_random.h"
 #include "menu/strike_damage.h"
+#include "plus/bosses.h"
 #include "plus/plus.h"
 #include "plus/spells.h"
 
@@ -123,7 +124,9 @@ void MagicSpellWorks(Actor *caster, Actor *target)
     if (caster->spell_target_count == 0)
         return;
     u8 magic_before = target->magic;
+    u16 damage_before = target->damage;
     rule_of(caster->spell)(&w);
+    plus_boss_spares(target, caster, damage_before);
     TextSayStrengthChanges(target, target->magic & ~magic_before);
 }
 

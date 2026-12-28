@@ -62,9 +62,9 @@ static float over_status_line(const TouchLayout *l, float bottom, float from, fl
     return fminf(bottom, top - (float)(2 * l->down));
 }
 
-/* The weapon in the corner where the thumb rests; running and the ring menu beside it, over it what keeps the facing. In a "New Game +"
-   blocking is there, as near as running, and what keeps the facing has the place of the ring menu. */
-static void place_on_map(TouchLayout *l, const Free *f, bool blocks)
+/* The weapon in the corner where the thumb rests; running and the ring menu beside it, over it what keeps the facing, and in a "New Game +"
+   the other weapon over that. Blocking is the other thumb's: beside the stick, so that a blow can follow it at once. */
+static void place_on_map(TouchLayout *l, const Free *f)
 {
     enum { BESIDE = LARGE + GAP + WINDOW / 2 };
     const float upper = f->top + (float)(WINDOW / 2 * l->down);
@@ -75,10 +75,7 @@ static void place_on_map(TouchLayout *l, const Free *f, bool blocks)
     l->piece[TOUCH_BACK] = from_corner(l, f, TOUCH_BACK, LARGE + GAP + 40 / 2, WINDOW / 2);
     l->piece[TOUCH_RING] = from_corner(l, f, TOUCH_RING, BESIDE, LABELLED + GAP + LABELLED / 2);
     l->piece[TOUCH_KEEP_FACING] = from_corner(l, f, TOUCH_KEEP_FACING, LARGE / 2, LARGE + GAP + WINDOW / 2);
-    if (blocks)
-        l->piece[TOUCH_KEEP_FACING] = from_corner(l, f, TOUCH_KEEP_FACING, BESIDE, LABELLED + GAP + WINDOW / 2);
-    l->piece[TOUCH_BLOCK] = from_corner(l, f, TOUCH_BLOCK, LARGE / 2, LARGE + GAP + LABELLED / 2);
-    l->piece[TOUCH_SECOND] = from_corner(l, f, TOUCH_SECOND, LARGE / 2, LARGE + GAP + LABELLED + GAP + WINDOW / 2);
+    l->piece[TOUCH_SECOND] = from_corner(l, f, TOUCH_SECOND, LARGE / 2, LARGE + GAP + WINDOW + GAP + WINDOW / 2);
     l->piece[TOUCH_QUICK] = from_corner(l, f, TOUCH_QUICK, BESIDE, 2 * (LABELLED + GAP) + LABELLED / 2);
     l->piece[TOUCH_SET_SECOND] = from_corner(l, f, TOUCH_SET_SECOND, LARGE + GAP + 40 / 2, WINDOW + GAP + WINDOW / 2);
     l->piece[TOUCH_ALLY] = place(l, TOUCH_ALLY, f->left + (float)(WINDOW / 2 * l->across), upper);
@@ -154,6 +151,15 @@ static TouchPlace place_of_bubble(const TouchLayout *l, const Actor *person)
     return at;
 }
 
+/* Beside the stick at rest, a little apart: a thumb that wants the stick lands on that. Over the line with the heroes' points. */
+static void place_block(TouchLayout *l, const Free *f)
+{
+    const float left = f->left + 2 * STICK_HALF * l->point + (float)(2 * GAP * l->across);
+    const float bottom = over_status_line(l, f->bottom, left, left + (float)(WINDOW * l->across));
+
+    l->piece[TOUCH_BLOCK] = place(l, TOUCH_BLOCK, left + (float)(WINDOW / 2 * l->across), bottom - (float)(LABELLED / 2 * l->down));
+}
+
 static void place_stick(TouchLayout *l, const Free *f, bool in_air)
 {
     const float half = STICK_HALF * l->point, knob = KNOB_HALF * l->point;
@@ -178,10 +184,11 @@ TouchLayout touch_layout(const TouchOffers *o)
 
     l.across = 2 * (int)fmaxf(roundf((float)l.down * 7 / 12), 1);       /* even, as the letters have dots of half the width */
     place_stick(&l, &f, !on_map);
+    place_block(&l, &f);
     l.piece[TOUCH_PAUSE] = place(&l, TOUCH_PAUSE, f.right - (float)(SMALL / 2 * l.across), f.top + (float)(SMALL / 2 * l.down));
     if (on_map)
         f.bottom = over_status_line(&l, f.bottom, f.right - (float)(WIDEST * l.across), f.right);
-    place_on_map(&l, &f, touch_offered(o, TOUCH_BLOCK));
+    place_on_map(&l, &f);
     if (o->scene == SCENE_RING)
         place_in_ring(&l, &f);
     if (o->scene == SCENE_QUICK)

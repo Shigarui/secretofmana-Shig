@@ -14,6 +14,7 @@
 #include "engine/event_flags.h"
 #include "menu/status_random.h"
 #include "menu/tile_store_send.h"
+#include "plus/bosses.h"
 
 enum {
     FIRST_BIG_ENEMY = 0x57,     /* kinds in the map's list from here to 0x7F are big enemies */
@@ -38,6 +39,7 @@ void ActorResetAll(u16 seed)
 {
     ActorRandomStart((u8)seed);
     StatusVariablesClear(seed);
+    plus_boss_fight_anew();
 }
 
 /*

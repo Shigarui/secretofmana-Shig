@@ -10,6 +10,7 @@
 #include "menu/status_random.h"
 #include "menu/strike_damage.h"
 #include "plus/blocking.h"
+#include "plus/bosses.h"
 #include "plus/feedback.h"
 #include "plus/plus.h"
 #include "plus/spells.h"
@@ -250,8 +251,14 @@ void StatusBlowsTaken(Actor *struck)
         if (hit_by & (1 << i)) {
             if (plus(PLUS_MANUAL_BLOCK) && others[i].hit_points != 0 && plus_blocks_blow(struck, &others[i]))
                 values.defence = MOST_DEFENCE;          /* he is on his guard against the next one too */
-            else
+            else {
+                const bool held = struck->deed == DEED_POSE;
+                const u16 before = struck->damage;
+
                 take_blow(struck, &others[i], &values);
+                if (held)
+                    plus_boss_spares(struck, &others[i], before);
+            }
         }
     }
     StatusAilmentsEnforce(struck);
