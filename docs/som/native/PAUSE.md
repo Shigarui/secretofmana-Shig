@@ -17,7 +17,7 @@ stands at the right of its line, in yellow.
 |---|---|
 | Game | **Resume**; **Quick save** and **Quick load** (below) |
 | Leave | **Quit to title**, not on the title; for a guest in a network game **Leave game** instead; **Quit game**. All ask once more |
-| Settings | the **language** (below); **Full screen**; **Controls**, a page of its own |
+| Settings | the **language** (below); **Full screen**; the **Filter** (below); **Controls**, a page of its own |
 | Play together | **Host game**, which lets others join over the network and, turned off, puts them out after asking once more; **Watch only**, by touch alone, which gives the hero to the computer: [NETWORK.md](NETWORK.md) |
 
 In a network game the menu holds nobody but the player who has it open, and a guest's has no quick save, no quick load, no language and no Host.
@@ -42,6 +42,12 @@ title the title begins again; the menu that chooses a game opens again.
 
 The heroes' names turn too, for each language has letters of its own (`src/menu/hero_names.c`): kana into Latin letters by their sound, at most six; Latin letters stay, but only
 German has Ä, Ö and Ü, which are A, O and U elsewhere. Turned back they are what was typed, and a saved game keeps that and its language.
+
+## The filter
+
+Off, as it is at first, or **Cathode ray**: the picture as on a television with a tube, with its lines, its slots and its glow. It is nativeshvc's own
+(`nshvc_display_filter`, its `docs/api.md` section 3.1) and has nothing to set. All that is on the screen is seen through it, the menu and the controls for
+touch too. It changes at once. In a network game each machine has its own.
 
 ## The quick save
 
@@ -81,5 +87,5 @@ Controls among the settings. It changes at once when a controller comes or goes.
 
 ## What is kept
 
-`options`, beside the saved games: full screen or a window, all the bindings, and the language (`src/system/settings.c`). A file that
+`options`, beside the saved games: full screen or a window, all the bindings, the language and the filter (`src/system/settings.c`). A file that
 makes no sense is left out, and the defaults hold. `quick.sav`: the quick save. The game opens full screen until a window has been chosen.

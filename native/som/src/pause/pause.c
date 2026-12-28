@@ -419,6 +419,9 @@ static PauseSays choose(int item)
     case ITEM_FULL_SCREEN:
         full_screen_set(!full_screen_on());
         break;
+    case ITEM_FILTER:
+        cathode_ray_set(!cathode_ray_on());
+        break;
     case ITEM_HOST:
         if (session_state() == SESSION_HOSTS && !chosen_twice(item))
             break;                      /* all who have joined are put out */
@@ -613,6 +616,7 @@ static void look_at_panel(PanelLook *look)
     look->awaiting = menu.awaiting;
     look->asked_again = menu.asked_again;
     look->full_screen = full_screen_on();
+    look->cathode_ray = cathode_ray_on();
     look->hosting = session_state() == SESSION_HOSTS;
     look->guests = session_guests() > 0;
     look->language = language;

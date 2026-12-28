@@ -31,7 +31,7 @@ enum { LISTS = 4, LIST_ITEMS = 4, COLUMNS = 2 };
 static const struct List { const char *name[LANGUAGES]; int column; int items[LIST_ITEMS]; } lists[LISTS] = {      /* 0 ends one */
     { { "GAME", "ゲーム", "Jeu", "Spiel" }, 0, { ITEM_RESUME, ITEM_QUICK_SAVE, ITEM_QUICK_LOAD } },
     { { "LEAVE", "やめる", "Quitter", "Verlassen" }, 0, { ITEM_LEAVE, ITEM_TITLE, ITEM_QUIT } },
-    { { "SETTINGS", "せってい", "Réglages", "Einstellungen" }, 1, { ITEM_LANGUAGE, ITEM_FULL_SCREEN, ITEM_CONTROLS } },
+    { { "SETTINGS", "せってい", "Réglages", "Einstellungen" }, 1, { ITEM_LANGUAGE, ITEM_FULL_SCREEN, ITEM_FILTER, ITEM_CONTROLS } },
     { { "PLAY TOGETHER", "いっしょにあそぶ", "Jouer ensemble", "Zusammen spielen" }, 1, { ITEM_HOST, ITEM_WATCH } }
 };
 
@@ -54,6 +54,8 @@ static const char *item_name(int item)
         return SAYS("LANGUAGE", "ことば", "Langue", "Sprache");
     case ITEM_FULL_SCREEN:
         return SAYS("FULL SCREEN", "フルスクリーン", "Plein écran", "Vollbild");
+    case ITEM_FILTER:
+        return SAYS("FILTER", "フィルター", "Filtre", "Filter");
     case ITEM_CONTROLS:
         return SAYS("CONTROLS", "ボタン", "Commandes", "Steuerung");
     case ITEM_HOST:
@@ -77,6 +79,8 @@ static const char *item_now(int item, const PanelLook *look)
         return SAYS("ENGLISH", "にほんご", "Français", "Deutsch");
     case ITEM_FULL_SCREEN:
         return on_or_off(look->full_screen);
+    case ITEM_FILTER:
+        return look->cathode_ray ? SAYS("CATHODE RAY", "ブラウンかん", "Cathodique", "Bildröhre") : on_or_off(false);
     case ITEM_HOST:
         if (look->asked_again == item)
             return look->guests ? SAYS("KICK ALL?", "本当に?", "Exclure ?", "Alle weg?") : SAYS("SURE?", "本当に?", "Sûr ?", "Sicher?");

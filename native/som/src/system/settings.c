@@ -5,13 +5,14 @@
 #include "nshvc/nshvc.h"
 #include "system/language.h"
 
-/* The file: its form's number, full screen, the keys, each player's buttons, low byte first, a byte that counts for nothing now, and the
-   Language. Older ones end before one of the last two. One of another form or length, or with bindings that cannot stand,
-   is left alone, and everything is as at first. */
-enum { FORM = 1, HEAD = 2, OLD_SIZE = HEAD + BUTTONS + PLAYERS * BUTTONS * 2, FILE_SIZE = OLD_SIZE + 2 };
+/* The file: its form's number, full screen, the keys, each player's buttons, low byte first, a byte that counts for nothing now, the
+   Language, and the filter. Older ones end before one of the last three. One of another form or length is left alone, and everything is as
+   at first; so are the buttons and full screen where the bindings cannot stand. */
+enum { FORM = 1, HEAD = 2, OLD_SIZE = HEAD + BUTTONS + PLAYERS * BUTTONS * 2, LANGUAGE_AT = OLD_SIZE + 1, FILTER_AT, FILE_SIZE };
 static const char FILE_NAME[] = "options";
 
 static bool full_screen = true;
+static bool cathode_ray;
 
 void settings_save(void)
 {
@@ -27,7 +28,8 @@ void settings_save(void)
             *to++ = (u8)(b->on_controller[player][i] >> 8);
         }
     }
-    file[FILE_SIZE - 1] = (u8)language_wanted();
+    file[LANGUAGE_AT] = (u8)language_wanted();
+    file[FILTER_AT] = cathode_ray;
     nshvc_save_write(FILE_NAME, file, sizeof file);
 }
 
@@ -49,14 +51,18 @@ static Language load(void)
     }
     if (bindings_take(&b))
         full_screen = file[1] != 0;
-    return size == FILE_SIZE && file[FILE_SIZE - 1] < LANGUAGES ? file[FILE_SIZE - 1] : ENGLISH;
+    cathode_ray = size > FILTER_AT && file[FILTER_AT] == 1;
+    return size > LANGUAGE_AT && file[LANGUAGE_AT] < LANGUAGES ? file[LANGUAGE_AT] : ENGLISH;
 }
+
+static void show_filter(void) { nshvc_display_filter(cathode_ray ? NSHVC_FILTER_CRT : NSHVC_FILTER_NONE); }
 
 void settings_open(void)
 {
     language_open(load());
     if (full_screen_offered() && full_screen_on() != full_screen)
         nshvc_full_screen(full_screen);
+    show_filter();
 }
 
 bool full_screen_offered(void) { return nshvc_display_info().full_screen_switch; }
@@ -77,4 +83,13 @@ void full_screen_update(void)
         full_screen = !full_screen;
         settings_save();
     }
+}
+
+bool cathode_ray_on(void) { return cathode_ray; }
+
+void cathode_ray_set(bool on)
+{
+    cathode_ray = on;
+    show_filter();
+    settings_save();
 }
