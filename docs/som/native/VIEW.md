@@ -15,8 +15,8 @@ each side and `view.y` more above and below ([view.h](../../../native/som/src/vi
 - Narrower than 4:3: 256 dots across, and more lines, down to 8:7, which is 256 x 260. That is the narrowest view: a window narrower still, one
   that stands upright too, shows the same between bars.
 - At most 768 across; beyond that there are bars as well.
-- On phones and tablets the game is on its side only, either way round: `UISupportedInterfaceOrientations` in the Builder's `game-ios-Info.plist` and
-  `android:screenOrientation` in its `AndroidManifest.xml`. A folding phone's inner screen that is narrower than 8:7 has bars.
+- On phones and tablets the game is on its side only, either way round: `UISupportedInterfaceOrientations` in `release/ios/Info.plist` and
+  `android:screenOrientation` in `release/android/AndroidManifest.xml`. A folding phone's inner screen that is narrower than 8:7 has bars.
 - The view has whole dots, so its shape is hardly ever that of the window to the last bit. The picture is stretched by that part of a dot, so
   that no thin black line is left at a side.
 

@@ -4,14 +4,14 @@ It turns the player's own ROMs into `game.dat`. That file holds the typed tables
 `src/data/sets.inc` and nothing else: no banks, no addresses, no program. So every link inside the data has to become a native
 one, and only the owner of a format knows where its links are. That is written down here, one file for each part: the walkers.
 
-The Builder (`builder/`) has it inside and calls `som_convert()` (`som_convert.h`); `tools/convert.py` compiles the same
+A download has it inside for the first launch (`../../setup`), which calls `som_convert()` (`som_convert.h`); `tools/convert.py` compiles the same
 files into a command.
 
 | File | What it is |
 |---|---|
 | `convert.c`, `convert.h` | what the walkers are written with; the layout of the file; the checks |
 | `lists.h`, `../lists.py` | what the sources say the data is. `lists.py` reads `tables.h`, `sets.inc`, `video.h`, the `routines_*.inc` and `tables.csv`, `links.csv`, `routines.csv`, and writes `lists.c`, which is made for every build and never committed |
-| `main.c` | the command; not part of the Builder |
+| `main.c` | the command; not part of the game |
 | `art.c` | the third part of `game.dat`: the pictures of a "New Game +", made of what the walkers made of the two cartridges: other colours, parts, a few dots written out there. What they change of the converted data is written down in packs, one for each feature, that the game puts in one by one |
 | the others | the walkers |
 

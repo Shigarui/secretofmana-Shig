@@ -120,7 +120,7 @@ Rules for it:
   a change of a form moves the rows of that table.
 - Version 1.0 had switches for some of this, and its saved games keep how they were set. That is no longer read: such a game goes on with all of it
   (`src/plus/plus.c`).
-- No row may hold a run of bytes out of the cartridge; `builder/check_payload.py` looks for that. What is only elsewhere in the cartridge is copied by the converter.
+- No row may hold a run of bytes out of the cartridge; `release/check_payload.py` looks for that. What is only elsewhere in the cartridge is copied by the converter.
 - Three event orders are ours, which the original has no use for: `3D` turns somebody, `3E` names the door to come back to, `3F` does the next order only if the party has no
   weapon of a kind.
 

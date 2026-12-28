@@ -165,21 +165,19 @@ at their page, and play it on the original too.
 - **More than 60 pictures a second:** the game steps 60 times a second, as the
   original does, and nothing is drawn between two steps yet.
 
-### Playing it: the Builder
+### Playing it
 
-[Secret of Mana Builder](builder/README.md) makes the game from your own ROM of
-Secret of Mana (USA), with nothing else to install. Seiken Densetsu 2 (Japan) and
-the French and the German Secret of Mana each add their language, if you have
-them too. You pick what to build for:
+The [Releases page](https://github.com/jeff-strutb/secretofmana/releases) has the
+finished game for macOS (Apple silicon and Intel), Windows, Linux (x86-64 and
+ARM), Android (ARM and x86-64) and the iPhone and iPad. The first time it is
+started it asks for your own ROM of Secret of Mana (USA), checks it by MD5 and
+makes its data from it; after that the ROM is not needed. Seiken Densetsu 2
+(Japan) and the French and the German Secret of Mana each add their language, if
+you have them too.
 
-| The Builder on | builds for |
-|---|---|
-| macOS | the Mac, the iPhone and iPad, Android on ARM or x86-64 |
-| Windows | Windows, Android on ARM or x86-64 |
-| Linux, x86-64 or ARM | Linux on either processor, Android on ARM or x86-64 |
-
-It holds none of the cartridges' data: that is converted from your files, which
-are checked by MD5. `builder/build.sh` builds it for all three systems.
+None of the cartridges' data is in the downloads. Your saves are in the game's own
+folder, and deleting it deletes them. [release/README.md](release/README.md) says
+where that is on each system, and how the downloads are made.
 
 ### Building it from source
 
@@ -447,7 +445,7 @@ provenance check.
                             sprite, mode7, title, sound, and the headers in include/
     asm/som/                the ASM decompilation, byte exact, same areas
     native/som/             Secret of Mana Remastered, the native game on nativeshvc (src/, tools/)
-    builder/                Secret of Mana Builder, which makes the game from a player's own ROM
+    release/                the scripts that make the downloads, and publish them
     native/checks/          the tools that compare it with the original
     config/som/             names of RAM and ROM tables, jump tables, entries, places that are not code
     tools/som/              ROM reader, code map, version match, generators, build, checks, progress

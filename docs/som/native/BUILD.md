@@ -1,15 +1,15 @@
 # The native game: building
 
 `native/som` is the game as C on [nativeshvc](https://github.com/jeff-strutb/nativeshvc), whose checkout is expected beside this one.
-Run everything from the root of the repository. To play, use the [Builder](../../../builder/README.md) instead: it needs none of this.
-**State: one build has all four languages. The Builder makes it for macOS, Windows, Linux, iOS and Android; the first three play the same recorded keys with the same sound
-and picture, the two for phones were built and not started since.
+Run everything from the root of the repository. To play, take a [download](../../../release/README.md) instead: it needs none of this.
+**State: one build has all four languages. It is made for macOS, Windows, Linux, iOS and Android; the first three play the same recorded keys with the same sound
+and picture.
 The game in English has been compared with the original in part; in Japanese its title, prologue and menus have; in French and German nothing has.** What was compared and what is open is in [PLAN.md](PLAN.md),
 "State of the testing".
 
 ## 1. The game's data, from your own cartridge
 
-The data is copyrighted and never committed. `convert.py` compiles the converter (`native/som/tools/convert`, in C, the Builder's too), checks the ROM's SHA-1 and writes `native/som/assets/game.dat`, which the build puts
+The data is copyrighted and never committed. `convert.py` compiles the converter (`native/som/tools/convert`, in C, which a download has inside), checks the ROM's SHA-1 and writes `native/som/assets/game.dat`, which the build puts
 beside the program. It holds data only, turned into the form the game uses: no program code, no addresses of the console.
 
 ```bash
@@ -44,7 +44,8 @@ The engine's own tool configures and builds each platform (`headless`, `macos`, 
 ../nativeshvc/tools/nshvc-build macos native/som
 ```
 
-The result is in `native/som/build/<platform>`.
+The result is in `native/som/build/<platform>`. It reads `game.dat` and asks for nothing. A download's game is built with
+`-DSOM_SETUP=<folder>` instead, which adds the first launch (`native/som/setup`) that makes the data from the player's ROMs: `release/build.sh`.
 
 `native/checks` holds the tools that play one script on the port and on the original and take the same pictures of both; the commands are
 in `play.h`. They are no part of the game. `native/checks/music.c` is a program of its own, which checks that no effect changes the music; how to build it

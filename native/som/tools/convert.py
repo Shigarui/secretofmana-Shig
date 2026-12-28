@@ -8,7 +8,7 @@ title's picture, Secret of Mana (France) (Rev 1) and Secret of Mana (Germany). T
 it. One that is not named is looked for in references/ at the top of the project, unless any is named: then these are all there are. Each
 has to be the pinned one, 2 MB without a copier's head. The pictures of a "New Game +" are made of the first two and lie behind them all.
 
-The converter itself is tools/convert, in C, because the Builder (builder/) has it inside. This command checks the files, has
+The converter itself is tools/convert, in C, because a download (release/) has it inside. This command checks the files, has
 tools/lists.py write what the sources say the data is, compiles both with the C compiler (CC, or cc) and runs it.
 """
 import glob

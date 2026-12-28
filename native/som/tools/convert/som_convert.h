@@ -1,4 +1,4 @@
-/* som_convert.h: the game's data, game.dat, from the cartridge's ROM. The converter as the Builder and tools/convert.py call it. */
+/* som_convert.h: the game's data, game.dat, from the cartridge's ROM. The converter as the first launch (setup/) and tools/convert.py call it. */
 #ifndef SOM_CONVERT_CALL_H
 #define SOM_CONVERT_CALL_H
 

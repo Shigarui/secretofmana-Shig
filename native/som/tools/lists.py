@@ -5,7 +5,7 @@ and the German one only the language is read: the parts src/data/languages.inc n
 
     python3 tools/lists.py OUTPUT
 
-tools/convert.py and the Builder's build.sh run it before they compile the converter.
+tools/convert.py and release/build.sh run it before they compile the converter.
 """
 import csv
 import math
