@@ -11,6 +11,7 @@
 
 Language language;
 bool japanese;
+bool (*language_ask_later)(void);
 
 static Language wanted;                 /* what the player chose */
 static KEEP Language games;             /* what the running game's texts are in: behind an open pause menu `language` runs ahead of it */

@@ -96,7 +96,13 @@ static const char *const words[][2][LANGUAGES] = {                 /* lines */
     [CARD_NOT_LOADED] = { { "THE QUICK SAVE COULD NOT BE READ.", "ロードできませんでした",
                             "Sauvegarde rapide illisible.", "Der Spielstand ist nicht lesbar." } },
     [CARD_NO_NETWORK] = { { "THERE IS NO NETWORK HERE NOW.", "ネットワークがありません",
-                            "Il n'y a pas de réseau ici.", "Hier gibt es gerade kein Netzwerk." } }
+                            "Il n'y a pas de réseau ici.", "Hier gibt es gerade kein Netzwerk." } },
+    [CARD_ADD_LANGUAGE] = { { "THE NEXT START WILL ASK FOR THE ROM.", "つぎのきどうでROMをえらべます",
+                              "La ROM sera demandée au redémarrage.", "Der nächste Start fragt nach dem ROM." },
+                            { "CLOSE THE GAME AND OPEN IT AGAIN.", "ゲームをとじて ひらいてください",
+                              "Fermez le jeu, puis rouvrez-le.", "Schließe das Spiel und öffne es neu." } },
+    [CARD_NOT_ASKED] = { { "THE GAME'S FOLDER CANNOT BE WRITTEN.", "ゲームのフォルダにかけません",
+                           "Le dossier du jeu est protégé.", "Der Spielordner ist schreibgeschützt." } }
 };
 
 enum { ANSWER_WIDE = 40, ANSWERS_RIGHT = SCREEN_ACROSS - WINDOW_CELL };

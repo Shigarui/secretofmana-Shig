@@ -187,6 +187,8 @@ static u32 items_there(void)
         there &= ~(1u << ITEM_FULL_SCREEN);
     if (!language_offered())
         there &= ~(1u << ITEM_LANGUAGE);
+    if (!menu.on_title || language_ask_later == NULL)
+        there &= ~(1u << ITEM_ADD_LANGUAGE);
     if (players_to_set() == 0)
         there &= ~(1u << ITEM_CONTROLS);
     if (menu.on_title)
@@ -436,6 +438,9 @@ static PauseSays choose(int item)
     case ITEM_LANGUAGE:
         language_want(language_next());
         settings_save();
+        break;
+    case ITEM_ADD_LANGUAGE:
+        show_card(language_ask_later() ? CARD_ADD_LANGUAGE : CARD_NOT_ASKED);
         break;
     case ITEM_CONTROLS:
         menu.on_controls = true;

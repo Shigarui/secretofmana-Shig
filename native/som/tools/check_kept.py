@@ -30,6 +30,7 @@ NOT_KEPT = [
     ('save/quick_save.c', None, "the real update's alone, and of this run"),
     ('save/save.c', {'written', 'write_later'}, 'the file, and what is still to go into it'),
     ('system/language.c', {'japanese', 'wanted'}, "what the player chose, and what follows from the game's own language, anew in every step"),
+    ('system/language.c', {'language_ask_later'}, 'given once, before the game starts'),
     ('data/data.c', None, 'read once, and which of it is used is set anew in every step'),
     ('plus/plus_data.c', None, "made anew in every step that finds it is another game's"),
     ('plus/art.c', None, 'made with that data'),

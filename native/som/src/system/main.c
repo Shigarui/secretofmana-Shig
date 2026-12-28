@@ -154,6 +154,10 @@ static void draw(float between)
     pause_draw();
 }
 
+#ifdef SOM_SETUP
+#include "setup.h"          /* a release: the data is the player's to give, at the first start */
+#endif
+
 int main(int argc, char **argv)
 {
     static const nshvc_game game = {
@@ -169,5 +173,9 @@ int main(int argc, char **argv)
         .ahead = ahead
     };
 
+#ifdef SOM_SETUP
+    if (!setup_first_launch())
+        return 0;
+#endif
     return nshvc_run(&game, argc, argv);
 }

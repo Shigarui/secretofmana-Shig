@@ -31,6 +31,7 @@ typedef struct DataLink { u16le offset; u8 set; } DataLink;
 typedef struct DataWideLink { u24le offset; u8 set; } DataWideLink;
 
 void data_load(void);                               /* once, before anything else; ends the run with a message when it cannot */
+void data_give(const u8 *bytes, u32 size);          /* before that: game.dat as it is in memory, which stays there, in the file's place */
 
 /* The parts of data/languages.inc are the American version's until told otherwise. Pointers to another language's stay good. */
 bool data_has(Language l);                          /* English always */

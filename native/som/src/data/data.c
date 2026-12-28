@@ -71,11 +71,27 @@ static void fail(const char *what)
     exit(1);
 }
 
+static const u8 *given;                 /* what has not been read yet of what data_give() was given; NULL: the file is read */
+static u32 given_left;
+
+void data_give(const u8 *bytes, u32 size)
+{
+    given = bytes;
+    given_left = size;
+}
+
 /* As many bytes as there are, up to `size`. */
 static u32 read_some(nshvc_asset asset, u8 *to, u32 size)
 {
     u32 got = 0, more;
 
+    if (given != NULL) {
+        got = size < given_left ? size : given_left;
+        memcpy(to, given, got);
+        given += got;
+        given_left -= got;
+        return got;
+    }
     while (got < size && (more = nshvc_asset_read(asset, to + got, size - got)) != 0)
         got += more;
     return got;
@@ -297,10 +313,12 @@ const u8 *data_event(Language l, int number)
 
 void data_load(void)
 {
-    nshvc_asset asset = nshvc_asset_open("game.dat");
+    nshvc_asset asset = { 0 };
     Head head;
 
-    if (asset.id == 0)
+    if (given == NULL)
+        asset = nshvc_asset_open("game.dat");
+    if (given == NULL && asset.id == 0)
         fail("it is missing; tools/convert.py makes it from your own cartridge's ROM");
 
     u8 *bytes = read_version(asset, NULL);
@@ -308,7 +326,8 @@ void data_load(void)
         bytes = read_version(asset, bytes);
     if (art_at == 0)
         bytes = read_version(asset, bytes);
-    nshvc_asset_close(asset);
+    if (given == NULL)
+        nshvc_asset_close(asset);
     if (art_at == 0)
         fail("the pictures of the New Game + are missing; make it anew with tools/convert.py");
 

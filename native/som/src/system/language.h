@@ -37,6 +37,10 @@ void language_turn(Language to);        /* at once: nothing of the game is on th
 /* While the pause menu holds the game: what is wanted shows in the menu at once. */
 void language_show(void);
 
+/* The pause menu's Add Language, on the title screen: the next start asks for the ROMs of the languages that are not there. A release's setup
+   (native/som/setup) gives it, where one is missing; NULL: it is not offered. False: the wish could not be written down. */
+extern bool (*language_ask_later)(void);
+
 Language language_of_game(void);        /* what the texts of the game that is held are in */
 void language_loaded(Language was);     /* a quick save has been loaded, whose texts are in this one */
 

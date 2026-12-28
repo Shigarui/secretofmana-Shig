@@ -1,0 +1,30 @@
+/* windows.rc: the Windows game's manifest and version; version.h is made by release/build.sh. The icon is the engine's to add. */
+#include <windows.h>
+#include "version.h"
+
+1 RT_MANIFEST "windows.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     SOM_VERSION_MAJOR, SOM_VERSION_MINOR, 0, 0
+PRODUCTVERSION  SOM_VERSION_MAJOR, SOM_VERSION_MINOR, 0, 0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Strut B, LLC"
+      VALUE "FileDescription", "Secret of Mana"
+      VALUE "ProductName", "Secret of Mana"
+      VALUE "FileVersion", SOM_VERSION
+      VALUE "ProductVersion", SOM_VERSION
+      VALUE "InternalName", "secretofmana"
+      VALUE "OriginalFilename", "secretofmana.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
