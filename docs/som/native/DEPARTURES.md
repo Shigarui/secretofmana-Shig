@@ -49,6 +49,8 @@ no voice was not heard. Here every track of a song and of an effect has a voice 
 
 - Nothing an effect does reaches the music: `native/checks/music.c` plays every song alone and among fifteen effects a second and finds no difference.
 - A song alone and an effect alone sound as before, to the last sample and order.
+- With nativeshvc 6.36 or later a high note is without the false tones the console added to it: the engine reads each voice 96,120 times a second,
+  the console did 32,040 times.
 - An effect of two sequences that is started again plays both again; the original left one silent whose sequence had ended.
 - An effect that a new song cut off can be heard again at once; the original could take it for still playing.
 - Three effects (141, 167 and 170) had their pitch bent by whatever the song played on the voice below theirs. They are no longer bent by that.
