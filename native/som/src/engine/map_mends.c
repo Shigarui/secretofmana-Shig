@@ -56,15 +56,34 @@ static const MapMend mends[] = {
     { 178, MEND_ALL, 41, 7, 1, 1, 12, 8, 1, 1 },
     /* three fields that belong to nothing */
     { 226, MEND_ALL, 36, 23, 3, 1, 34, 23, 1, 1 },
+    /* the roof of the castle in ruins: the hedge goes on to the left as it does to the right, and the dark grass over it has an end */
+    { 446, MEND_ALL, -40, 20, 40, 1, 0, 20, 1, 1 },
+    { 446, MEND_ALL, -40, 5, 40, 12, 3, 5, 1, 1 },
+    { 446, MEND_ALL, -1, 5, 1, 12, 0, 6, 1, 1 },
+    { 446, MEND_ALL, -2, 6, 1, 10, 0, 6, 1, 1 },
+    { 446, MEND_ALL, -3, 7, 1, 8, 0, 6, 1, 1 },
+    { 446, MEND_ALL, -4, 8, 1, 6, 0, 6, 1, 1 },
+    { 446, MEND_ALL, -5, 11, 1, 2, 0, 6, 1, 1 },
+    { 446, MEND_ALL, -2, 5, 1, 1, 19, 11, 1, 1 },
+    { 446, MEND_ALL, -3, 6, 1, 1, 19, 11, 1, 1 },
+    { 446, MEND_ALL, -4, 7, 1, 1, 19, 11, 1, 1 },
+    { 446, MEND_ALL, -5, 10, 1, 1, 19, 11, 1, 1 },
+    { 446, MEND_ALL, -5, 13, 1, 1, 2, 15, 1, 1 },
+    { 446, MEND_ALL, -4, 14, 1, 1, 2, 15, 1, 1 },
+    { 446, MEND_ALL, -3, 15, 1, 1, 2, 15, 1, 1 },
+    { 446, MEND_ALL, -2, 16, 1, 1, 2, 15, 1, 1 },
 };
 
 const MapMend *MapMendsOf(int map_number, int *count)
 {
-    enum { ENDING_COPY = 152, COPY_OF = 25 };           /* the same place, seen in the ending */
+    /* the same place once more: the forest for the ending, and the roof when its boss comes */
+    static const struct { u16 map, is; } copies[] = { { 152, 25 }, { 232, 446 } };
     int first = 0;
 
-    if (map_number == ENDING_COPY)
-        map_number = COPY_OF;
+    for (int i = 0; i < COUNT(copies); i++) {
+        if (map_number == copies[i].map)
+            map_number = copies[i].is;
+    }
     while (first < COUNT(mends) && mends[first].map != map_number)
         first++;
     *count = 0;

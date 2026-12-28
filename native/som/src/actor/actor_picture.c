@@ -10,6 +10,7 @@
 #include "actor/actor_drawing.h"
 #include "actor/actor_tiles.h"
 #include "data/data.h"
+#include "engine/map_view.h"
 #include "plus/plus.h"
 #include "sprite/script_run.h"
 
@@ -217,14 +218,17 @@ static void show_piece(const SpritePiece *piece, ShownAt at, bool behind)
     enum { MARGIN = 32, SCREEN_WIDTH = 256, SCREEN_LINES = 224, PRIORITY = PIECE_LARGE };
     int x = (s16)(at.x + piece->x);
     int y = (s16)(at.y + piece->y);
+    const bool apart = !(actor_look_seen & LOOK_SCROLLS);       /* it stands still on the screen */
+    const int left = apart ? -view.x : MapViewLeft();
 
-    if (x < -MARGIN - view.x || x >= SCREEN_WIDTH + view.x || y < -MARGIN - view.y || y >= SCREEN_LINES + view.y || g.sprite_next >= SPRITES)
+    if (x < left - MARGIN || x >= left + SCREEN_WIDTH + 2 * view.x || y < -MARGIN - view.y || y >= SCREEN_LINES + view.y || g.sprite_next >= SPRITES)
         return;
     g.sprites[g.sprite_next++] = (Sprite){
         .x = (s16)x,
         .y = (s16)y,
         .look = (u16)(behind ? piece->look & ~PRIORITY : piece->look | PRIORITY),
-        .large = piece->look & PIECE_LARGE
+        .large = piece->look & PIECE_LARGE,
+        .apart = apart
     };
 }
 

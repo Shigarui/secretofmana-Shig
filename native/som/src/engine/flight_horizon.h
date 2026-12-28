@@ -4,6 +4,9 @@
 
 #include "system/types.h"
 
+/* Draws more clouds into TILES_FLIGHT, behind the tiles of the game's data, for a view that is wider than the original's. */
+void FlightMakeClouds(void);
+
 /* The layers for g.flight_heading, which it makes a multiple of 4; their scroll begins at 0. */
 void FlightPlaceHorizon(void);
 

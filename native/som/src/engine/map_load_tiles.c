@@ -1,6 +1,7 @@
 /* Loading a map's tiles and colours, and the small tiles every map shares. */
 #include <string.h>
 
+#include "engine/map_far.h"
 #include "engine/map_parts.h"
 #include "video/video.h"
 
@@ -189,4 +190,5 @@ void MapLoadTilesAndColours(u8 tiles, u8 colours)
     load_shadows();
     load_tile_set(tiles & TILE_SET);
     video_tiles(TILES_MAP, 0, map_tiles, ALL_TILES);
+    MapFarTilesLoaded();
 }

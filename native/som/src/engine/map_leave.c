@@ -2,6 +2,7 @@
 #include "engine/map_leave.h"
 
 #include "engine/map_return.h"
+#include "engine/map_view.h"
 #include "engine/objects.h"
 #include "engine/screen_fades.h"
 #include "video/view.h"
@@ -40,7 +41,7 @@ static void leave_straight(u8 way)
 {
     enum { EDGE = 0x100 };
     Actor *hero = g.led_hero;
-    bool gone = hero->look_flags & OBJECT_HIDDEN || hero->screen_x < -view.x || hero->screen_x >= EDGE + view.x
+    bool gone = hero->look_flags & OBJECT_HIDDEN || hero->screen_x < MapViewLeft() || hero->screen_x >= MapViewRight()
         || hero->screen_y < -view.y || hero->screen_y >= EDGE + view.y;
 
     g.map_walk_way = way;

@@ -38,6 +38,7 @@ void MapLoadTilesAndColours(u8 tiles, u8 colours);
 const u8 *MapTileDots(int tile);
 void MapPicturesSetUp(u8 tiles);                       /* the turning pictures */
 void MapTilesSetUp(u8 tiles);                          /* the moving tiles */
+bool MapTileMoves(int tile);                            /* it is one of them, or the other of a pair */
 void MapTileMakeFrames(MovingTile *moving);            /* all frames by the kind, from the first, which is there */
 void MapLoadTiles(u8 blocks);                          /* grounds and pictures of the 192 tiles of 16 dots of each layer */
 

@@ -11,6 +11,7 @@
 #include <stdlib.h>
 
 #include "audio/orders.h"
+#include "engine/map_view.h"
 #include "input/controls.h"
 #include "input/told.h"
 #include "menu/ring_open.h"
@@ -164,11 +165,21 @@ static u16 other_kind(const TouchFinger *f)
     return down < 0 ? BUTTON_UP : BUTTON_DOWN;
 }
 
+/* Counted as the places of the ring and of the objects are, which can stand aside in the picture. */
+static TouchFinger finger_on_map(void)
+{
+    TouchFinger f = told_finger(ring.player);
+
+    f.x += MapViewAside();
+    f.from_x += MapViewAside();
+    return f;
+}
+
 /* The finger that is on the glass now, or was lifted in this frame: a quick stroke carries the ring on for a while. */
 static u16 follow_finger(void)
 {
     enum { CARRIES = 7, MOST = RING_FULL_TURN * 3 / 8 };        /* no further than the shorter way leads there */
-    const TouchFinger f = told_finger(ring.player);
+    const TouchFinger f = finger_on_map();
 
     if (f.number == 0 || !f.moved)
         return 0;
@@ -307,7 +318,7 @@ static int target_at(int x, int y)
 /* The mark goes with the finger, from one who can be the target to another; where it is lifted it stays, and he is taken. */
 static u16 aim(void)
 {
-    const TouchFinger f = told_finger(ring.player);
+    const TouchFinger f = finger_on_map();
     TouchFinger lifted;
     int target;
 

@@ -4,6 +4,7 @@
 
 #include <string.h>
 
+#include "engine/map_view.h"
 #include "engine/objects.h"
 #include "engine/views.h"
 
@@ -145,7 +146,7 @@ void ObjectClearRecord(Actor *a)
  */
 Actor *ObjectFindSpare(const Actor *asks)
 {
-    enum { MARGIN = 32, WIDTH = 256, HEIGHT = 224 };
+    enum { MARGIN = 32, HEIGHT = 224 };
 
     if (!g.map_has_fights) {
         return NULL;
@@ -156,7 +157,7 @@ Actor *ObjectFindSpare(const Actor *asks)
         if (a->state == ACTOR_FREE) {
             return a;
         }
-        if (a != asks && !ViewsOthersSee(a, MARGIN) && (a->screen_x < -MARGIN - view.x || a->screen_x >= WIDTH + MARGIN + view.x
+        if (a != asks && !ViewsOthersSee(a, MARGIN) && (a->screen_x < MapViewLeft() - MARGIN || a->screen_x >= MapViewRight() + MARGIN
                           || a->screen_y < -MARGIN - view.y || a->screen_y >= HEIGHT + MARGIN + view.y)) {
             return a;
         }

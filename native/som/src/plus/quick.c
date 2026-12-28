@@ -2,6 +2,7 @@
 #include "plus/quick.h"
 
 #include "audio/orders.h"
+#include "engine/map_view.h"
 #include "engine/menu_call.h"
 #include "engine/objects.h"
 #include "engine/players.h"
@@ -485,7 +486,7 @@ static int target_at(const Quick *q, int x, int y)
 
     for (int i = 0; i < COUNT(q->targets.who); i++) {
         const Actor *who = q->targets.who[i];
-        const int across = who == NULL ? 0 : x - who->screen_x;
+        const int across = who == NULL ? 0 : x + MapViewAside() - who->screen_x;
         const int down = who == NULL ? 0 : y - (who->screen_y - who->lift - who->height / 2);
 
         if (who != NULL && across * across + down * down < least) {

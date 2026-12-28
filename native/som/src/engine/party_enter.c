@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include "engine/map_view.h"
 #include "engine/object_animate.h"
 #include "engine/object_appear.h"
 #include "engine/object_ground.h"
@@ -75,7 +76,11 @@ static void PartyWalkInFromEdge(u8 facing)
     int scroll_x = second ? g.map_second_scroll_x : g.map_scroll_x;
     int scroll_y = second ? g.map_second_scroll_y : g.map_scroll_y;
     bool across = facing == FACING_LEFT || facing == FACING_RIGHT;
-    int more = (across ? view.x : view.y) / STEP;       /* steps to the edge of the original's screen */
+    int more;                           /* steps to the edge of the original's screen */
+
+    MapViewForget();                    /* the heroes stand where they come in: that is where the map is looked at from */
+    more = facing == FACING_LEFT ? (MapViewRight() - SCREEN_WIDTH) / STEP : facing == FACING_RIGHT ? -MapViewLeft() / STEP : view.y / STEP;
+
     int place = facing == FACING_LEFT ? onto_map(scroll_x + SCREEN_WIDTH + more * STEP, g.map_wrap_width)
               : facing == FACING_RIGHT ? onto_map(scroll_x - more * STEP, g.map_wrap_width)
               : facing == FACING_UP ? onto_map(scroll_y + SCREEN_HEIGHT + more * STEP, g.map_wrap_height)

@@ -1,5 +1,6 @@
 /* object_counters.c: what runs in every frame for the objects other than the heroes: counters, moving colours, going away. */
 #include "engine/missiles.h"
+#include "engine/map_view.h"
 #include "engine/object_life.h"
 #include "engine/object_rest.h"
 #include "engine/objects.h"
@@ -14,7 +15,7 @@
  */
 static void ObjectLeaveScreen(Actor *a)
 {
-    enum { BEFORE_EDGE = -64, RIGHT_END = 320, LOWER_END = 288, OTHER_RECORDS = ACTORS - HEROES };
+    enum { BEFORE_EDGE = -64, LOWER_END = 288, OTHER_RECORDS = ACTORS - HEROES };
 
     if (a->stays || g.event_state != EVENT_NONE || a == g.event_object) {
         return;
@@ -24,7 +25,7 @@ static void ObjectLeaveScreen(Actor *a)
     }
 
     a->asleep = false;
-    if (a->screen_x >= BEFORE_EDGE - view.x && a->screen_x < RIGHT_END + view.x && a->screen_y >= BEFORE_EDGE - view.y
+    if (a->screen_x >= MapViewLeft() + BEFORE_EDGE && a->screen_x < MapViewRight() - BEFORE_EDGE && a->screen_y >= BEFORE_EDGE - view.y
         && a->screen_y < LOWER_END + view.y) {
         return;
     }

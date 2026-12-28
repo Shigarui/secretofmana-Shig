@@ -45,7 +45,7 @@ static const SetForm set_forms[TILE_SETS] = {
     [TILES_MENU] = { 1024, 2, 2 },
     [TILES_MENU_BACK] = { 32, 4, 4 },
     [TILES_MENU_SPRITES] = { 512, 4, 4 },
-    [TILES_FLIGHT] = { 128, 4, 4 },
+    [TILES_FLIGHT] = { 576, 4, 4 },
     [TILES_GROUND] = { 256, 8, 0 },
     [TILES_WORLD] = { 1024, 8, 0 },
     [TILES_TITLE_1] = { 832, 8, 4 },     /* the scenery: 12 lines of 64 tiles, in Japan 13 */
@@ -57,7 +57,7 @@ static const SetForm set_forms[TILE_SETS] = {
 static nshvc_tiles sets[TILE_SETS];
 
 /* Each set as it was given: the engine takes whole tiles, the game changes some by parts, and a quick save has them all. */
-enum { TILE_BYTES_ALL = 896 * 32 + 1024 * 16 + 3 * 512 * 32 + 1024 * 16 + 32 * 32 + 128 * 32 + 256 * 64 + 1024 * 64
+enum { TILE_BYTES_ALL = 896 * 32 + 1024 * 16 + 3 * 512 * 32 + 1024 * 16 + 32 * 32 + 576 * 32 + 256 * 64 + 1024 * 64
     + 832 * 32 + 512 * 32 + 256 * 64
     + 144 * 64 };
 static KEEP u8 tile_bytes_given[TILE_BYTES_ALL];
@@ -769,14 +769,19 @@ static int way_round(int from, int to, int size)
     return way >= size / 2 ? way - size : way;
 }
 
+/* How far the view lies aside of the original's screen, for all that is on a map. */
+static int aside(void) { return frame.on_map ? picture.aside : 0; }
+
 static int engine_scroll_x(int layer, int x)
 {
-    enum { ROUND = 512 };
+    enum { ROUND = 512, TEXT = 2 };
 
     if (is_wide(layer))
         return picture.wide[layer].at_x + way_round(picture.wide[layer].from_x, x, ROUND);
     if (is_logo(layer))
         return logo_across;
+    if (layer < TEXT)
+        x += aside();
     return is_text(layer) ? x + TEXT_LEFT * TEXT_DOTS : x;
 }
 
@@ -887,7 +892,7 @@ static void draw_sprites(const ScreenForm *form)
         }
         greys = greys || s->from == SPRITE_GREY;
         list[count++] = (nshvc_sprite){
-            .x = s->x + view.x, .y = s->y + view.y, .width = size, .height = size,
+            .x = s->x + view.x - (s->apart ? 0 : aside()), .y = s->y + view.y, .width = size, .height = size,
             .tiles = sets[s->from == SPRITE_EFFECT ? TILES_EFFECT : form->sprite_set],
             .tile = s->look & TILE,
             .palette = shadow ? SHADOW_PALETTE : (u32)(s->look >> PALETTE_AT & 7) + (s->from == SPRITE_GREY ? GREY_PALETTE : 0),
@@ -914,8 +919,8 @@ static u8 window_use(const WindowUse *use)
 }
 
 /* A window's edges as columns of the view. One at the edge of the original's screen goes on to that of the view. */
-static int left_edge(int column) { return column == 0 ? 0 : column + view.x; }
-static int right_edge(int column) { return column == SCREEN_ACROSS - 1 ? SCREEN_ACROSS + 2 * view.x - 1 : column + view.x; }
+static int left_edge(int column) { return column == 0 ? 0 : column + view.x - aside(); }
+static int right_edge(int column) { return column == SCREEN_ACROSS - 1 ? SCREEN_ACROSS + 2 * view.x - 1 : column + view.x - aside(); }
 
 static void draw_windows_and_sums(void)
 {

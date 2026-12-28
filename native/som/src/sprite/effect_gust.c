@@ -1,6 +1,7 @@
 /* Spell effects: the pieces that fly past the target from the right, an effect without a number: it is shown in place of
  * effect number 2, one time in 64. */
 #include "sprite/effect_kinds.h"
+#include "engine/map_view.h"
 #include "sprite/effects.h"
 
 #include "data/data.h"
@@ -32,7 +33,7 @@ static bool move_pieces(EffectGust *gust)
             piece->picture_wait = PICTURE_FRAMES;
         }
         piece->x += piece->speed_x;
-        if (piece->x < (EDGE - view.x) * DOT) {
+        if (piece->x < (MapViewLeft() + EDGE) * DOT) {
             piece->under_way = false;
         } else {
             any = true;
@@ -52,9 +53,9 @@ static bool move_pieces(EffectGust *gust)
  */
 static void send_piece(EffectGust *gust)
 {
-    enum { START = 0x110, SPREAD = 64, LONGEST_WAIT = 32, SHORTEST_WAIT = 4, FASTEST = -2 * DOT };
+    enum { START = 0x10, SPREAD = 64, LONGEST_WAIT = 32, SHORTEST_WAIT = 4, FASTEST = -2 * DOT };
     EffectGustPiece *piece;
-    int start = START + view.x;
+    int start = MapViewRight() + START;
 
     gust->piece_last = (u8)((gust->piece_last + 1) % EFFECT_GUST_PIECES);
     piece = &gust->pieces[gust->piece_last];

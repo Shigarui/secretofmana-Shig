@@ -36,13 +36,15 @@ field was drawn when, so a door or a cut hedge changes in the same frame as befo
 
 All maps of the game join up with themselves at their edges, though most were never seen to. So for each map it is worked out, when it is
 entered, what the original could show of it. It goes by the layer the heroes walk on, most often the first. On some maps that is the second one,
-with clouds or nothing at all before it, and the two can have different sizes.
+with clouds or nothing at all before it, and the two can have different sizes. It is also the second where the first is a pattern without end
+and the second a smaller map, as on map 146 of the ending, where no hero stands on it.
 
-1. The fields the heroes can reach: a flood from where they come in, over ground that is no wall, on both planes. Where one can go over all of
-   an edge and comes in at the other, and the picture fits together there, the map really is a loop, and is shown as one. A way out at one edge
-   and another at the opposite one are no loop.
+1. The fields the heroes can reach: a flood from where they come in, over ground that is no wall, on both planes. Where one can go over half of
+   an edge or more and comes in at the other, and nine tenths of the picture fit together there, the map really is a loop, and is shown as one:
+   maps 15, 35, 78, 83, 98, 99, 108, 179 and 180. A way out at one edge and another at the opposite one are no loop.
 2. The screens the original could show from there: every place of the camera, found by walking the fields together with the camera's rule.
-3. The map's background: the one field, of a single colour, that its rim is made of, if it has one. If the heroes walk on it, it is ground, and
+3. The map's background: the one field, of a single colour, that its rim is made of, if it has one. Another field that looks just like it counts
+   as the same. If the heroes walk on it, it is ground, and
    the map has none; the dark of a doorway does not count. It has none either if hardly any of the map's edge that could be seen shows it.
 4. The rooms between the background. Two whose outlines touch are still two: fields hang together only if something is drawn across the edge
    between them. A tile of the second layer that the first one hides is not looked at. A room can go on over the map's edge.
@@ -54,6 +56,14 @@ with clouds or nothing at all before it, and the two can have different sizes.
    taken whose fields are most often neighbours there, along the line and with the line before it. So a wood goes on as a wood and a river as a
    river. A closed room ends with its outline. Where the map maker filled an edge that was never seen with one single field, that is made anew
    in the same way, and so are empty lines at an edge beside ground that goes from one end to the other.
+
+The view does not look past the end of a map as long as it can help it. Where the original's screen stands near an edge, the wider picture lies
+aside of it, up to `view.x` dots, so that it ends where the original's camera ends; is it wider than that, it ends with the map; is it wider
+than the map, it stands over its middle. `picture.aside` says how far ([map_view.c](../../../native/som/src/engine/map_view.c)). It follows from
+the place of the camera and the map alone, and all of the original's screen is always in the picture. The heroes, the enemies, shadows, light and
+rings go with the map; the status line, the talk and the big menus stay in the middle of the window. When something opens more of the map in
+sight, the view goes over to its new place at three dots a step. It lies aside neither on loops, nor in rooms in the dark, nor in the
+scene on the log.
 
 When a hero comes to a field that was not reached, or an event moves the camera to another part, that part is added. A first form
 of these rules was tried on the data of all 392 maps. As they are now ([map_rooms.c](../../../native/som/src/engine/map_rooms.c)) they were
@@ -69,12 +79,17 @@ A layer that keeps step with the heroes' one goes with it, also while an event m
 Some maps have something of their own in the program. The roof on the right of the castle on map 21 goes on as the one on the left does. Where a
 map maker left an edge half drawn, because the original never showed it, a list says which of the map's own fields stand there
 ([map_mends.c](../../../native/som/src/engine/map_mends.c)): woods whose trees stand one field apart, cliffs without a foot, bits of other
-rooms. It is for maps 19, 23, 25 with its copy 152, 109, 113, 128, 133, 178 and 226. At 4:3 all of them are as they were.
+rooms. It is for maps 19, 23, 25 with its copy 152, 109, 113, 128, 133, 178, 226 and 446 with its copy 232. At 4:3 all of them are as they were.
 
 Far pictures with single things in them must not come round in sight ([map_far.c](../../../native/som/src/engine/map_far.c)). In the day's sky of
-maps 64 and 150 and in the prologue's night on map 179 the original's clouds are set anew, with one moon and one river; its mountains come again
-every seven fields, as they do on the original's screen. In the heart of the fortress, maps 177, 237 and 251, more machines hang past the four
-pillars.
+maps 62, 64 and 150, in the prologue's night on map 179 and in the land behind map 236 the original's clouds are set anew, with one moon and one
+river. In the heart of the fortress, maps 177, 237 and 251, more machines hang past the four pillars.
+
+The mountains on those maps and on map 180 come again every seven fields, which the original's screen shows twice. In a view wider than 4:3 they
+are followed by 35 fields of new ones. The program draws them when the map is entered, from the dots of the seven: parts of them in another
+order, drawn out or pushed together, under a skyline of their own, and dissolved into each other where they meet. Nothing is turned round, and
+no picture is added to the program. So the range comes again after 672 dots. On map 180, a loop, rounds are counted, so that it goes on
+without a jump when the two walk round it.
 
 ## Who is awake
 
@@ -98,7 +113,7 @@ the edge that is seen.
 | Big menus | in the middle, their drifting background over all of the view |
 | Bosses drawn as a layer | once, at their place; they no longer vanish or come round at the old edge |
 | Round of light, gusts, drifting sprites | from edge to edge |
-| Flight | ground, haze, hills and sky over all of the view; the ground is 2048 dots of the world and not 1024 ([wide_ground.c](../../../native/som/src/video/wide_ground.c)), so none of it is seen twice; every second cloud is turned round; the compass has more marks |
+| Flight | ground, haze, hills and sky over all of the view; the ground is 2048 dots of the world and not 1024 ([wide_ground.c](../../../native/som/src/video/wide_ground.c)), so none of it is seen twice; in place of the one dark cloud that comes eleven times and the four white banks made of the same tiles, ten and three more are drawn from the dots of the first, each with its own length and outline ([flight_horizon.c](../../../native/som/src/engine/flight_horizon.c)); the compass has more marks |
 | Rings | come from outside the view and leave it |
 | Logo over the opening | slides through the whole view, in the original's time |
 | Title | the painting fills it; the wider the view, the less of it above and below, but the heroes are whole; the logo and the text at the original's place; the flamingos cross all of it |
@@ -110,6 +125,8 @@ the edge that is seen.
 
 - Hills and sky of the flight are 16 rows of tiles high. In a view narrower than 4:3 the sky above them is its highest row again.
 - A boss's own arena is as wide as its map; past it stands the map's border. Where the ground itself turns, it goes on as it does in the original.
+- Three loops are smaller than the widest views: the snow of maps 78 and 83 (512 dots) and the ending's land, map 180 (544). At 32:9, 682 dots
+  across, their ends are seen twice, for that is what lies there when one walks on.
 - Some cuts are the original's own, drawn so in its maps, and are seen at 4:3 too.
 - On a map hardly larger than the view, an enemy can only wake at its far end, and that may be in sight.
 - The round of light is at most 510 dots wide, as in the original.

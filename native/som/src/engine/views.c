@@ -169,7 +169,7 @@ static int from_middle(int at, int scroll, int size, int length)
 static int past_edge(int which, bool second, int x, int y)
 {
     const Camera c = camera_of(which);
-    const int across = from_middle(x, c.scroll_x[second], g.map_wrap_width, SCREEN_ACROSS) - SCREEN_ACROSS / 2 - view.x;
+    const int across = from_middle(x, c.scroll_x[second] + MapViewAsideOf(c.scroll_x[second]), g.map_wrap_width, SCREEN_ACROSS) - SCREEN_ACROSS / 2 - view.x;
     const int down = from_middle(y, c.scroll_y[second], g.map_wrap_height, SCREEN_DOWN) - SCREEN_DOWN / 2 - view.y;
     const int most = across > down ? across : down;
 

@@ -4,6 +4,7 @@
 #include "actor/actor_colours.h"
 #include "actor/actor_drawing.h"
 #include "actor/actor_vblank.h"
+#include "engine/map_view.h"
 #include "plus/plus.h"
 #include "video/view.h"
 
@@ -27,7 +28,7 @@ bool ActorLayerPlace(s16 *x, s16 *y)
 
     if (!has_layer)
         return false;
-    *x = layer_across >= WIDTH + view.x || layer_across < -WIDTH - view.x ? (s16)(-WIDTH - view.x) : layer_across;
+    *x = -layer_across <= MapViewLeft() - WIDTH || -layer_across > MapViewRight() ? (s16)-MapViewRight() : layer_across;
     *y = layer_down;
     return true;
 }

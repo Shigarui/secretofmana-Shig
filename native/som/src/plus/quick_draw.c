@@ -9,6 +9,7 @@
 #include "input/controls.h"
 #include "pause/canvas.h"
 #include "pause/pause.h"
+#include "video/video.h"
 
 enum { PICTURE = 16, MOST_ICONS = 4, WIDE = PICTURE * (1 + MOST_ICONS), MARKS = 3 };
 
@@ -111,7 +112,7 @@ static void lay_marks(const Shown *s, const Quick *q, u32 overlay)
         const bool all = q->targets.chosen == RING_ALL_TARGETS;
 
         if (who != NULL && (all ? (g.frame_counter & 1) == 0 : q->targets.chosen == i))
-            patch_lay(&s->mark, overlay + (u32)i, who->screen_x + ASIDE, who->screen_y - HIGHER - who->lift);
+            patch_lay(&s->mark, overlay + (u32)i, who->screen_x - picture.aside + ASIDE, who->screen_y - HIGHER - who->lift);
         else
             sheet_lift(overlay + (u32)i);
     }
@@ -134,7 +135,7 @@ void plus_quick_draw(bool hidden)
             continue;
         look_at(q, hero, &look);
         draw_over_head(s, &look);
-        patch_lay(&s->over_head, overlay, hero->screen_x - WIDE / 2, hero->screen_y - hero->lift - HIGH - PICTURE);
+        patch_lay(&s->over_head, overlay, hero->screen_x - picture.aside - WIDE / 2, hero->screen_y - hero->lift - HIGH - PICTURE);
         if (q->stage != QUICK_AIMS)
             continue;
         draw_mark(s, hero);

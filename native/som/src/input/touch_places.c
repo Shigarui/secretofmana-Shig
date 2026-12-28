@@ -6,6 +6,7 @@
 #include "engine/views.h"
 #include "nshvc/nshvc.h"
 #include "pause/canvas.h"
+#include "video/video.h"
 
 enum { KNOB_HALF = 26, EDGE = 14 };             /* points */
 enum { WINDOW = 32, SMALL = 24, LARGE = 48, LABELLED = 38, GAP = 6 };      /* dots: windows are of whole cells */
@@ -144,7 +145,7 @@ static TouchPlace place_of_bubble(const TouchLayout *l, const Actor *person)
         if (person->body_list_made[i].y < highest)
             highest = person->body_list_made[i].y;
     ViewsOffset(&across, &down);
-    if (!place_in_window((float)(person->screen_x + across), (float)(person->screen_y + down - person->height - person->lift + highest), &x, &y))
+    if (!place_in_window((float)(person->screen_x + across - picture.aside), (float)(person->screen_y + down - person->height - person->lift + highest), &x, &y))
         return at;
     at.x = x;
     at.y = fmaxf(y - at.h, at.h);

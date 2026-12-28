@@ -49,7 +49,7 @@ typedef enum TileMap {
    the sky of the opening (picture.mode 1) has 16 in TILES_TITLE_1 and 4 in TILES_TITLE_3. The two sets of the ground
    are dots, a byte each.
    Tiles: TILES_MAP 896, TILES_TEXT 512, TILES_SPRITES 512, and as many each for the sprites of the menus
-   (TILES_MENU_SPRITES) and of the spell effects (TILES_EFFECT), TILES_MENU 1024, TILES_MENU_BACK 32, TILES_FLIGHT 128,
+   (TILES_MENU_SPRITES) and of the spell effects (TILES_EFFECT), TILES_MENU 1024, TILES_MENU_BACK 32, TILES_FLIGHT 576,
    TILES_WORLD 1024, the grounds 256, those of the title 512 each. TILES_STATUS is for video_status alone.
    Maps, in tiles: 64 by 32 for MAP_LAYER_1 and MAP_LAYER_2; 128 by 32 for MAP_TITLE_3; 128 by 64 for MAP_FLIGHT_1 and MAP_FLIGHT_2; 128 by 128 for the
    two grounds; 104 by 92 for MAP_WIDE_1 and MAP_WIDE_2; 96 by 40 for MAP_WORLD; 32 by 32 for the others. MAP_LOGO takes the place of MAP_TEXT while
@@ -107,6 +107,7 @@ typedef struct Sprite {
     u16 look;                   /* tile in bits 0 to 8, palette 9 to 11, priority 12 and 13, turned over across 14, down 15 */
     bool large;
     u8 from;                    /* SPRITE_COMMON and so on */
+    bool apart;                 /* it belongs to the picture, not to what is on the map: it stands still when the view lies aside */
 } Sprite;
 enum { SPRITES = 128, SPRITE_OFF = 0x7FE0 };
 void video_sprites(const Sprite sprites[SPRITES]);
@@ -153,6 +154,7 @@ typedef struct Picture {
     struct { bool on; s16 from_x, from_y, at_x, at_y; } wide[2];
                                 /* for the first two layers of a map in a larger view: MAP_WIDE_1 or MAP_WIDE_2 is shown in place of the
                                    layer's own map; where the layer's scroll is `from`, the dot `at` of it is at the screen's corner */
+    s32 aside;                  /* on a map: so many dots further right than the original's screen the view lies (engine/map_view.h) */
     struct { s32 open, up; } painting;  /* the title's (video/painting.h), in 256ths of a dot: how high the band is that shows it, 0 for not at
                                    all; and how far it stands above its last place */
     bool sky_wide;              /* the title's last sky: its layer 3 and its sprites have more on both sides, for a larger view */

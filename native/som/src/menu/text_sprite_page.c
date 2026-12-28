@@ -54,7 +54,7 @@ static void place_sprites(void)
         const SpritePiece *piece = &text.owner->boss.pieces.piece[i];
 
         g.sprites[FIRST - i] = (Sprite){
-            .x = (u8)(piece->x - MOVED_LEFT), .y = (u8)piece->y, .look = piece->look, .large = true
+            .x = (u8)(piece->x - MOVED_LEFT), .y = (u8)piece->y, .look = piece->look, .large = true, .apart = true
         };
     }
 }

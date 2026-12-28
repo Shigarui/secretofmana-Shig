@@ -40,6 +40,7 @@ static void draw_icon(int hero)
     Sprite *sprite = &g.sprites[g.sprite_next++];
     sprite->x = (s16)((g.gauges[hero].column % COLUMNS - ICON_TILES_ACROSS) * COLUMN);
     sprite->y = (s16)(LINE + plus_game() + view.y);       /* the status line is at the foot of the view */
+    sprite->apart = true;
     sprite->look = (u16)((ICON_TILE + hero * ICON_TILES_ACROSS) | palette | IN_FRONT);
     icon_sprites[hero] = g.sprite_next;
 }

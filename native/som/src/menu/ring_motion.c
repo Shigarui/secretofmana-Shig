@@ -2,6 +2,7 @@
 #include "menu/ring_look.h"
 
 #include "audio/orders.h"
+#include "engine/map_view.h"
 #include "input/controls.h"
 #include "menu/ring.h"
 #include "menu/ring_list.h"
@@ -18,7 +19,11 @@ static KEEP bool out_of_sight;          /* no entry has been drawn inside the sc
 
 int RingFurtherSteps(void)
 {
-    int further = view.x > view.y ? view.x : view.y;
+    const int left = -MapViewLeft(), right = MapViewRight() - SCREEN_ACROSS;
+    int further = left > right ? left : right;
+
+    if (further < view.y)
+        further = view.y;
 
     return (further + RING_STEP_RADIUS - 1) / RING_STEP_RADIUS;
 }
@@ -108,7 +113,7 @@ static bool RingIsOutside(const RingEntry *entry)
 {
     enum { LOWER_END = 0xE8 };
 
-    return entry->x < -view.x || entry->x >= SCREEN_ACROSS + view.x || entry->y < -view.y || entry->y >= LOWER_END + view.y;
+    return entry->x < MapViewLeft() || entry->x >= MapViewRight() || entry->y < -view.y || entry->y >= LOWER_END + view.y;
 }
 
 /* The blinking of a picked entry: true in the frames in which it is hidden. */
@@ -127,10 +132,10 @@ static bool blink_hides(void)
 /* The mark of who has the thing equipped: a second sprite, five dots to the right and below. */
 static void draw_mark(const RingEntry *entry)
 {
-    enum { LAST_COLUMN = 0xFA };
+    enum { FROM_EDGE = 5 };
     Sprite *mark = &g.sprites[RING_MARK_SPRITES + entry->mark - 1];
 
-    if (entry->y == RING_LINE_HIDDEN || entry->x < -view.x || entry->x > LAST_COLUMN + view.x) {
+    if (entry->y == RING_LINE_HIDDEN || entry->x < MapViewLeft() || entry->x >= MapViewRight() - FROM_EDGE) {
         mark->y = RING_LINE_HIDDEN;
         return;
     }

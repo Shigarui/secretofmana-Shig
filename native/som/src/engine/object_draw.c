@@ -27,6 +27,7 @@ void SpriteTableClear(void)
         s->y = SPRITE_OFF;
         s->large = false;
         s->from = SPRITE_COMMON;
+        s->apart = false;
     }
     g.sprite_next = 0;
     ObjectSortDrawOrder();
@@ -83,7 +84,7 @@ static s16 seen_in_view(u16 at, const Way *way)
 
 static Way way_across(bool second, u16 scroll)
 {
-    Way way = { .scroll = scroll, .map_size = g.map_wrap_width, .near = NEAR_ACROSS, .length = SCREEN_ACROSS, .beyond = view.x };
+    Way way = { .scroll = scroll, .map_size = g.map_wrap_width, .near = NEAR_ACROSS, .length = SCREEN_ACROSS, .beyond = view.x + abs(MapViewAside()) };
 
     way.has_edge = view.x != 0 && MapViewEdgeAcross(second, &way.edge);
     return way;

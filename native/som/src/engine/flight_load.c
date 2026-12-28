@@ -5,6 +5,7 @@
 
 #include "data/data.h"
 #include "engine/flight.h"
+#include "engine/flight_horizon.h"
 #include "engine/flight_shows.h"
 #include "plus/world.h"
 #include "system/state.h"
@@ -135,6 +136,7 @@ static void load_horizon(void)
     video_map_fill(MAP_FLIGHT_1, 0);
     video_map_fill(MAP_FLIGHT_2, 0);
     video_tiles(TILES_FLIGHT, 0, data_at(SET_FLIGHT_HORIZON_TILES, 0), HORIZON_TILES);
+    FlightMakeClouds();
 }
 
 /*

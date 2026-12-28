@@ -46,6 +46,15 @@ void MapTilesSetUp(u8 tiles)
         set_up(&moving[moving_tiles], entry, moving_tiles);
 }
 
+bool MapTileMoves(int tile)
+{
+    for (int i = 0; i < moving_tiles; i++) {
+        if (moving[i].tile / 2 == tile / 2 || moving[i].tile + 1 == tile)   /* itself, or the other of a pair */
+            return true;
+    }
+    return false;
+}
+
 /* Shows the next whole frame, of one tile or of a pair. */
 static void show_frame(MovingTile *tile, int tiles, int frames)
 {

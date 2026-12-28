@@ -19,6 +19,8 @@ static KEEP u16 sent[LAYERS][WIDE_ROWS][WIDE_COLUMNS];  /* what stands in the tw
 
 /* Where the layers stood when the scrolls were set, in dots; on a map that is no loop it can lie before the first field. */
 static KEEP struct { int x, y; } stands[LAYERS];
+static KEEP int home_stands;            /* and the original's screen on the map */
+static KEEP int lags;                   /* the view is still so far from where it should lie aside */
 
 static int layer_number(const MapLayer *layer) { return layer->map == MAP_LAYER_1 ? FIRST_LAYER : SECOND_LAYER; }
 
@@ -58,8 +60,10 @@ void MapViewLaid(void) { MapRoomsLookAgain(); }
 void MapViewForget(void)
 {
     MapRoomsForget();
+    MapFarForget();
     followed = false;
     side_known = false;
+    lags = 0;
 }
 
 void MapViewTurned(void) { side_known = false; }
@@ -109,6 +113,54 @@ static int home_y(void)
     return *home.scroll_y - (!MapRoomsLoopDown() && begins_before[DOWN] ? *home.wrap_height : 0);
 }
 
+/* Where something so wide that starts at `from` has to start so that it lies in a span, or in its middle if it is wider. */
+static int put_into(int from, int width, MapSpan span)
+{
+    const int first = span.first * FIELD_DOTS, end = span.end * FIELD_DOTS;
+
+    if (end - first < width)
+        return (first + end - width) / 2;
+    return from < first ? first : from + width > end ? end - width : from;
+}
+
+static int in_view(int aside) { return aside < -view.x ? -view.x : aside > view.x ? view.x : aside; }
+
+/* The view stays in what the original could show, and if it is wider than that, on the map. All of the original's screen is always in it: an event
+   can move that where no hero goes. */
+static int aside_at(int x)
+{
+    const int width = SCREEN_ACROSS + 2 * view.x;
+    int from = x - view.x, aside;
+    MapSpan shown;
+
+    if (view.x == 0 || g.door_number == 0)      /* behind that door the picture is cut out along the screen */
+        return 0;
+    if (MapRoomsShown(&shown))
+        from = put_into(from, width, shown);
+    aside = put_into(from, width, MapRoomsWhole()) - (x - view.x);
+    return in_view(aside);
+}
+
+/* With what it lags behind. */
+static int aside_shown(int x) { return in_view(aside_at(x) + lags); }
+
+/* The same for a layer that goes with the heroes in its own way. */
+static int aside_of_layer(int number, int aside)
+{
+    if (number == MapRoomsHome() || MapRoomsHold(number))
+        return aside;
+    switch (g.layer_motion[number][ACROSS].follows) {
+    case FOLLOWS_NOT:
+        return 0;
+    case FOLLOWS_AT_HALF:
+        return aside / 2;
+    case FOLLOWS_AT_DOUBLE:
+        return aside * 2;
+    default:
+        return aside;
+    }
+}
+
 /* The layer's own map can stand a dot or two beside its place in the store, as behind door 0. */
 static int set_beside(u16 shown, u16 scroll)
 {
@@ -125,11 +177,14 @@ static bool is_wanted(void)
 
 void MapViewFollow(void)
 {
+    picture.aside = 0;
     if (!is_wanted())
         return;
     followed = true;
     MapRoomsFind();
     choose_sides();
+    home_stands = home_x();
+    picture.aside = aside_shown(home_stands);
     for (int i = 0; i < LAYERS; i++) {
         MapLayer layer = MapLayerOf(i);
         bool by_rooms = MapRoomsHold(i);
@@ -139,6 +194,7 @@ void MapViewFollow(void)
         picture.wide[i].from_x = (s16)*layer.shown_x;
         picture.wide[i].from_y = (s16)*layer.shown_y;
     }
+    MapFarFollow(stands[SECOND_LAYER].x);
 }
 
 /* ---- the picture ---- */
@@ -153,7 +209,7 @@ static int round_in(int at, int size)
 
 /* The field shown at a place, for a layer that goes by the map's rooms: on the original's screen the one that is there, unless it is the edge
    of a room that is covered. */
-static const TilePicture *field_shown(const MapLayer *layer, int column, int row, bool on_screen)
+static MapField field_shown(const MapLayer *layer, int column, int row, bool on_screen)
 {
     FieldSeen seen = MapRoomsField(column, row);
 
@@ -161,7 +217,7 @@ static const TilePicture *field_shown(const MapLayer *layer, int column, int row
         column = seen.shown[layer_number(layer)].column;
         row = seen.shown[layer_number(layer)].row;
     }
-    return &drawn[layer_number(layer)][round_in(row, *layer->tiles_y)][round_in(column, *layer->tiles_x)];
+    return (MapField){ (u8)round_in(column, *layer->tiles_x), (u8)round_in(row, *layer->tiles_y) };
 }
 
 /* The row of a layer that goes on above or below the original's screen without coming round, from the one at the screen's edge. */
@@ -198,8 +254,7 @@ static int row_past_the_end(int layer, int column, int row, int screen_row, int 
 
 /* The same for a layer that moves by itself: it comes round. Beside the original's screen it does so where its picture ends. Above and below
    the picture's first and last row go on, unless they fit together or it ends in one single tile. */
-static const TilePicture *field_that_comes_round(const MapLayer *layer, int column, int row, int screen_column, int screen_row,
-                                                 bool on_screen)
+static MapField field_that_comes_round(const MapLayer *layer, int column, int row, int screen_row, bool on_screen)
 {
     int number = layer_number(layer);
     MapField drawn_there = MapRoomsDrawn(number), far;
@@ -210,8 +265,8 @@ static const TilePicture *field_that_comes_round(const MapLayer *layer, int colu
         else if (!MapRoomsJoinsDown(number))
             row = row_that_goes_on(row, screen_row, *layer->tiles_y);
     }
-    if (number == SECOND_LAYER && MapFarField(column, round_in(row, *layer->tiles_y), screen_column, screen_row, &far))
-        return &drawn[number][far.row][far.column];
+    if (number == SECOND_LAYER && MapFarField(column, round_in(row, *layer->tiles_y), screen_row, &far))
+        return far;
     if (!on_screen) {
         if (drawn_there.column < *layer->tiles_x) {
             column = round_in(column, drawn_there.column);
@@ -219,7 +274,7 @@ static const TilePicture *field_that_comes_round(const MapLayer *layer, int colu
                 row = drawn_there.row - 1;
         }
     }
-    return &drawn[number][round_in(row, *layer->tiles_y)][round_in(column, *layer->tiles_x)];
+    return (MapField){ (u8)round_in(column, *layer->tiles_x), (u8)round_in(row, *layer->tiles_y) };
 }
 
 /* Sends the two rows of tiles of a row of fields, where they are new. */
@@ -250,10 +305,10 @@ static void make_layer(int number)
     enum { SPARE = 1 };
     MapLayer layer = MapLayerOf(number);
     bool by_rooms = MapRoomsHold(number);
-    int x = stands[number].x, y = stands[number].y;
-    int first_column = field_of(x - view.x) - SPARE;
+    int x = stands[number].x, y = stands[number].y, seen_x = x + aside_of_layer(number, picture.aside);
+    int first_column = field_of(seen_x - view.x) - SPARE;
     int first_row = field_of(y - view.y) - SPARE;
-    int columns = field_of(x + SCREEN_ACROSS + view.x) + SPARE + 1 - first_column;
+    int columns = field_of(seen_x + SCREEN_ACROSS + view.x) + SPARE + 1 - first_column;
     int rows = field_of(y + SCREEN_DOWN + view.y) + SPARE + 1 - first_row;
     int screen_column = field_of(x), screen_row = field_of(y);
 
@@ -265,14 +320,17 @@ static void make_layer(int number)
             int column = first_column + across;
             bool on_screen = column >= screen_column && column < screen_column + SCREEN_FIELDS_ACROSS && row >= screen_row
                              && row < screen_row + SCREEN_FIELDS_DOWN;
+            const MapField field = by_rooms ? field_shown(&layer, column, row, on_screen)
+                                            : field_that_comes_round(&layer, column, row, screen_row, on_screen);
+            const TilePicture *mountain =
+                number == SECOND_LAYER ? MapFarMountain(layer.fields[field.row][field.column], column) : NULL;
 
-            fields[across] = by_rooms ? field_shown(&layer, column, row, on_screen)
-                                      : field_that_comes_round(&layer, column, row, screen_column, screen_row, on_screen);
+            fields[across] = mountain != NULL ? mountain : &drawn[number][field.row][field.column];
         }
         send_rows(number, down, fields, columns);
     }
     picture.wide[number].on = true;
-    picture.wide[number].at_x = (s16)(x - first_column * FIELD_DOTS);
+    picture.wide[number].at_x = (s16)(seen_x - first_column * FIELD_DOTS);
     picture.wide[number].at_y = (s16)(y - first_row * FIELD_DOTS);
 }
 
@@ -289,6 +347,18 @@ static void look_for_more(void)
     MapRoomsSee(field_of(home_x()), field_of(home_y()));     /* where it is shown can still be the last map's */
 }
 
+/* What is found then can be a reason to lie elsewhere, as when a way opens or the whip carries the heroes over a gap. The view goes there by and
+   by, unless nobody sees it. */
+static void look_for_more_in_sight(void)
+{
+    enum { SPEED = 3 };
+    int before = aside_at(home_stands);
+
+    look_for_more();
+    lags += before - aside_at(home_stands);
+    lags = g.screen_brightness == 0 || (lags >= -SPEED && lags <= SPEED) ? 0 : lags > 0 ? lags - SPEED : lags + SPEED;
+}
+
 void MapViewUpdate(void)
 {
     if (!is_wanted()) {
@@ -299,7 +369,8 @@ void MapViewUpdate(void)
     if (!picture.wide[FIRST_LAYER].on || !followed)
         MapViewFollow();                /* the view has just grown, or the map is another one */
     MapRoomsFind();
-    look_for_more();
+    look_for_more_in_sight();
+    picture.aside = aside_shown(home_stands);   /* the view may have another size too */
     make_layer(FIRST_LAYER);
     if (g.layer_2_scrolls != 0 && g.layer_2_tiles_x != 0 && g.layer_2_tiles_y != 0)
         make_layer(SECOND_LAYER);
@@ -318,6 +389,17 @@ static bool is_ready(void)
     if (!side_known || g.leave_state == 0)
         choose_sides();
     return true;
+}
+
+int MapViewAside(void) { return view.x != 0 && is_ready() ? aside_shown(home_x()) : 0; }
+
+int MapViewAsideOf(u16 scroll_x)
+{
+    const int width = *MapLayerOf(MapRoomsHome()).wrap_width;
+
+    if (view.x == 0 || !is_ready())
+        return 0;
+    return aside_shown(!MapRoomsLoopAcross() && scroll_x + SCREEN_ACROSS / 2 >= width ? scroll_x - width : scroll_x);
 }
 
 bool MapViewEdgeAcross(bool second_plane, int *at)

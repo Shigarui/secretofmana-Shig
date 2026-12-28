@@ -39,4 +39,11 @@ void MapRoomsSee(int column, int row);                          /* the screen's 
 
 FieldSeen MapRoomsField(int column, int row);
 
+/* How far a view may reach across, in columns: from `first` to before `end`. */
+typedef struct MapSpan { int first, end; } MapSpan;
+/* What the original could show from where the heroes can go. False: the map comes round, its rooms are in the dark, or nobody can go anywhere. */
+bool MapRoomsShown(MapSpan *span);
+/* The map itself. Each side that is no end, for it comes round or there is only the dark beyond, is as far away as can be. */
+MapSpan MapRoomsWhole(void);
+
 #endif

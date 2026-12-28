@@ -1,6 +1,7 @@
 /* companions.c: "New Game +": the heroes nobody leads do not hold the picture. */
 #include "plus/companions.h"
 
+#include "engine/map_view.h"
 #include "engine/objects.h"
 #include "engine/players.h"
 #include "engine/views.h"
@@ -13,7 +14,7 @@ static bool out_of_sight(const Actor *a)
 {
     enum { BEYOND = 16 };
 
-    return a->screen_x < -BEYOND - view.x || a->screen_x >= SCREEN_ACROSS + BEYOND + view.x || a->screen_y < -BEYOND - view.y
+    return a->screen_x < MapViewLeft() - BEYOND || a->screen_x >= MapViewRight() + BEYOND || a->screen_y < -BEYOND - view.y
         || a->screen_y >= SCREEN_ACROSS + BEYOND + view.y;
 }
 

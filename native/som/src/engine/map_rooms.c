@@ -50,6 +50,8 @@ static KEEP struct {
     MapField cover;                     /* what is laid over the rest: the like of it that is seen round the heroes */
     Marks kept;
     FieldSeen fields[WIDEST][WIDEST];
+    MapSpan shown;                      /* by all screens that can come up while the heroes walk */
+    bool ends_left, ends_right;         /* something is made up beyond this edge */
 } map;
 
 /* Where the heroes were first seen, for each part of the map that hangs together. They stay when the map's fields change. */
@@ -368,35 +370,48 @@ static bool are_neighbours(int one, int other, int across, int down)
     return false;
 }
 
-/* The picture goes on over the edge: most of what would meet there does so elsewhere on the map too. */
+/* The picture goes on over the edge: nearly all of what would meet there does so elsewhere on the map too. */
 static bool edges_fit(bool across)
 {
-    enum { PARTS = 5, MOST_PARTS = 3 };
+    enum { PARTS = 10, NEARLY_ALL = 9 };
     int length = across ? map.height : map.width, fit = 0;
 
     for (int i = 0; i < length; i++)
         fit += across ? are_neighbours(look_at(map.width - 1, i), look_at(0, i), 1, 0)
                       : are_neighbours(look_at(i, map.height - 1), look_at(i, 0), 0, 1);
-    return fit * PARTS >= length * MOST_PARTS;
+    return fit * PARTS >= length * NEARLY_ALL;
 }
 
-/* The map is a loop where somebody who begins here can go over all of an edge and comes in at the other, and the edges fit. A way out at one
-   edge and another at the other are no loop, though the original's map joins up there too. True if it is one that was not known yet. */
+/* Whether somebody who has been inside can go over most of an edge of the map and comes in at the other. Neither is a way out: one there and
+   another at the other edge are no loop, though the original's map joins up there too. */
+static bool goes_round(Marks inside[LAYERS], bool across)
+{
+    const int length = across ? map.height : map.width;
+    int both = 0;
+
+    for (int i = 0; i < length; i++) {
+        const MapField first = { across ? 0 : (u8)i, across ? (u8)i : 0 };
+        const MapField last = { across ? (u8)(map.width - 1) : (u8)i, across ? (u8)i : (u8)(map.height - 1) };
+        const bool at_first = is_marked(inside, first.column, first.row), at_last = is_marked(inside, last.column, last.row);
+
+        if ((at_first || at_last) && (has_event(home, first.column, first.row) || has_event(home, last.column, last.row)))
+            return false;
+        both += at_first && at_last;
+    }
+    return both * 2 >= length;
+}
+
+/* The map is a loop where somebody who begins here can go round it and the picture goes on over the edge. True if it is one that was not known
+   yet. */
 static bool find_loops(int plane, int column, int row)
 {
     static Marks inside[LAYERS];
     bool across = map.loops_across, down = map.loops_down;
-    int both = 0;
 
     memset(inside, 0, sizeof inside);
     walk_inside(inside, plane, column, row);
-    for (int y = 0; y < map.height; y++)
-        both += is_marked(inside, 0, y) && is_marked(inside, map.width - 1, y);
-    map.loops_across = across || (both == map.height && edges_fit(true));
-    both = 0;
-    for (int x = 0; x < map.width; x++)
-        both += is_marked(inside, x, 0) && is_marked(inside, x, map.height - 1);
-    map.loops_down = down || (both == map.width && edges_fit(false));
+    map.loops_across = across || (goes_round(inside, true) && edges_fit(true));
+    map.loops_down = down || (goes_round(inside, false) && edges_fit(false));
     return map.loops_across != across || map.loops_down != down;
 }
 
@@ -484,6 +499,7 @@ static void find_screens(void)
 
     memset(been, 0, sizeof been);
     memset(noted, 0, sizeof noted);
+    map.shown = (MapSpan){ map.width, 0 };
     for (int i = 0; i < start_count; i++) {
         u32 state = (u32)((starts[i].row * MAP_FIELDS + starts[i].column) * KINDS + START_DOWN * PLACES_ACROSS + START_ACROSS);
 
@@ -503,6 +519,10 @@ static void find_screens(void)
         if (!noted[AROUND + upper][AROUND + left]) {
             noted[AROUND + upper][AROUND + left] = true;
             note_screen(left, upper);
+            if (left < map.shown.first)
+                map.shown.first = left;
+            if (left + SCREEN_COLUMNS - 1 > map.shown.end)
+                map.shown.end = left + SCREEN_COLUMNS - 1;     /* the last is seen only while it scrolls */
         }
         for (int i = 0; i < COUNT(four_ways); i++) {
             int x = column + four_ways[i].across, y = row + four_ways[i].down;
@@ -660,6 +680,31 @@ static bool is_nothing(int column, int row)
     return look == look_at(map.empty.column, map.empty.row) || look == look_at(map.cover.column, map.cover.row);
 }
 
+/* The field is of one colour all over, which this gives; false if it is not. */
+static bool one_colour(int column, int row, u16 *colour)
+{
+    enum { NUMBER = 0xFF, SECOND_SHIFT = 8 };
+    int edge = edge_at(column, row, LEFT_SIDE);
+
+    if (!can_be_empty(look_at(column, row)) || edge == MIXED)
+        return false;
+    for (int side = 0; side < SIDES; side++) {
+        if (edge_at(column, row, (Side)side) != edge)
+            return false;
+    }
+    *colour = g.map_colours[edge & NUMBER ? edge & NUMBER : edge >> SECOND_SHIFT];
+    return true;
+}
+
+/* Nobody can tell it from the empty field: some maps have a second tile of the same colour. */
+static bool is_dark(int column, int row)
+{
+    u16 here, nothing;
+
+    return is_nothing(column, row)
+           || (one_colour(column, row, &here) && one_colour(map.empty.column, map.empty.row, &nothing) && here == nothing);
+}
+
 /* The next field, round the map where it is a loop or if asked for; false if there is none or an empty one. */
 static bool step_to(MapField from, int across, int down, bool over_edges, MapField *to)
 {
@@ -667,7 +712,7 @@ static bool step_to(MapField from, int across, int down, bool over_edges, MapFie
 
     if (!step_onto(&x, map.width, map.loops_across || over_edges) || !step_onto(&y, map.height, map.loops_down || over_edges))
         return false;
-    if (is_nothing(x, y))
+    if (is_dark(x, y))
         return false;
     *to = (MapField){ (u8)x, (u8)y };
     return true;
@@ -886,7 +931,7 @@ static void find_kept(void)
     memset(piece_of, 0, sizeof piece_of);
     for (int row = 0; row < map.height; row++) {
         for (int column = 0; column < map.width; column++) {
-            if (piece_of[row][column] == 0 && !is_nothing(column, row))
+            if (piece_of[row][column] == 0 && !is_dark(column, row))
                 gather_piece((MapField){ (u8)column, (u8)row });
         }
     }
@@ -1275,7 +1320,7 @@ static bool find_night(void)
         return false;
     for (int row = 0; row < map.height + 2 * AROUND; row++) {
         for (int column = 0; column < map.width + 2 * AROUND; column++) {
-            MapFarField(column - AROUND, row - AROUND, 0, 0, &night);
+            MapFarField(column - AROUND, row - AROUND, 0, &night);
             map.fields[row][column] = another(night.column, night.row);
             map.fields[row][column].is_itself = night.column == column - AROUND && night.row == row - AROUND;
         }
@@ -1283,10 +1328,41 @@ static bool find_night(void)
     return true;
 }
 
+/* What is shown there is neither the map nor nothing. */
+static bool is_made_up(int column, int row)
+{
+    const FieldSeen *field = &map.fields[AROUND + row][AROUND + column];
+
+    return !field->is_itself && !(map.has_empty && is_dark(field->shown[home].column, field->shown[home].row));
+}
+
+static bool row_was_seen(int row)
+{
+    for (int column = -AROUND; column < map.width + AROUND; column++) {
+        if (*seen_at(column, row))
+            return true;
+    }
+    return false;
+}
+
+/* What is made up beside rows that never come on the screen from where the heroes are is no reason to stay away from it. */
+static void find_ends(void)
+{
+    map.ends_left = map.ends_right = false;
+    for (int row = 0; row < map.height && !map.loops_across; row++) {
+        if (!row_was_seen(row))
+            continue;
+        map.ends_left = map.ends_left || is_made_up(-1, row);
+        map.ends_right = map.ends_right || is_made_up(map.width, row);
+    }
+}
+
 static void find_fields(void)
 {
-    if (find_night())
+    if (find_night()) {
+        find_ends();
         return;
+    }
     find_seen_looks();
     find_kept();
     find_blank();
@@ -1301,6 +1377,7 @@ static void find_fields(void)
         find_beyond(TOGETHER);
     }
     mend_fields();
+    find_ends();
 }
 
 /* ---- all of it ---- */
@@ -1409,6 +1486,14 @@ static void find_goes_up(int layer)
     }
 }
 
+/* The first layer is only a pattern without end, shade or mist, and the second is the map. A scene of the ending can have the hero on neither. */
+static bool first_is_pattern(void)
+{
+    enum { ENDLESS = 120 };
+
+    return g.layer_1_tiles_x == ENDLESS && g.layer_1_tiles_y == ENDLESS && g.layer_2_tiles_x < ENDLESS && g.layer_2_tiles_y < ENDLESS;
+}
+
 /* Which layer is the home, and whether the other one goes with it. Two of one size that lie on each other field for field are as one. */
 static void find_layers(void)
 {
@@ -1418,7 +1503,8 @@ static void find_layers(void)
     bool both = has_second && go_together() && scrolled_alike();
 
     if (start_count == 0) {
-        bool on_second = has_second && (hero->plane & PLANE_SECOND) && stands_still(SECOND_LAYER) && !(both && same_size);
+        bool on_second = has_second && ((hero->plane & PLANE_SECOND) || first_is_pattern()) && stands_still(SECOND_LAYER)
+                         && !(both && same_size);
 
         home = on_second ? SECOND_LAYER : FIRST_LAYER;
     }
@@ -1536,6 +1622,20 @@ void MapRoomsSee(int column, int row)
 {
     if (note_screen(column, row))
         find_fields();
+}
+
+bool MapRoomsShown(MapSpan *span)
+{
+    *span = map.shown;
+    return map.made && !map.covers && !map.loops_across && map.shown.first < map.shown.end;
+}
+
+MapSpan MapRoomsWhole(void)
+{
+    enum { NEVER = 0x1000 };
+
+    return (MapSpan){ map.made && map.ends_left ? map.blank[LEFT_SIDE] : -NEVER,
+                      map.made && map.ends_right ? map.width - map.blank[RIGHT_SIDE] : NEVER };
 }
 
 FieldSeen MapRoomsField(int column, int row)

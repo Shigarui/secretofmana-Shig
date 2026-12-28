@@ -1,6 +1,7 @@
 /* Spell effects: the sprites the effects draw with, the first 64 of the picture. */
 #include "sprite/effect_sprites.h"
 
+#include "engine/map_view.h"
 #include "system/state.h"
 #include "video/video.h"
 
@@ -102,8 +103,9 @@ void EffectSpriteShow(const EffectSprite *sprite, int x, int y)
 {
     enum { MARGIN = 16, WIDTH = 256, HEIGHT = 224 };
     Sprite *shown = shown_as(sprite);
+    const int left = only_eight_bits ? -view.x : MapViewLeft();
 
-    if (!sprite->taken || x < -MARGIN - view.x || x >= WIDTH + view.x || y < -MARGIN - view.y
+    if (!sprite->taken || x < left - MARGIN || x >= left + WIDTH + 2 * view.x || y < -MARGIN - view.y
         || y >= HEIGHT + view.y) {
         shown->y = SPRITE_OFF;
         return;
@@ -112,6 +114,7 @@ void EffectSpriteShow(const EffectSprite *sprite, int x, int y)
     shown->y = (s16)y;
     shown->look = (u16)(sprite->turned | IN_FRONT | sprite->palette << 9 | sprite->tile);
     shown->large = false;
+    shown->apart = only_eight_bits;             /* what wanders goes over the picture, not over the map */
     shown->from = only_eight_bits ? SPRITE_COMMON : SPRITE_EFFECT;
 }
 

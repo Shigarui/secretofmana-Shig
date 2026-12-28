@@ -54,28 +54,143 @@ static void turn_layer(HorizonLayer *layer, bool right, int step)
     put_column(layer, x, column);
 }
 
-/* The pictures have one cloud ten times and four banks of clouds that look much the same. The original's screen shows two of them, or three, at a
-   time; a larger view has twice as many, so there every second one is seen from the other side. */
-typedef struct Turned { TileMap map; u8 column, columns, row, rows; } Turned;
-static const Turned turned[] = {
-    { MAP_FLIGHT_1, 13, 16, 6, 2 }, { MAP_FLIGHT_1, 34, 16, 8, 2 }, { MAP_FLIGHT_1, 68, 16, 1, 2 }, { MAP_FLIGHT_1, 112, 16, 0, 2 },
-    { MAP_FLIGHT_1, 166, 16, 6, 2 }, { MAP_FLIGHT_2, 2, 16, 11, 3 }, { MAP_FLIGHT_2, 89, 19, 11, 3 }
+/*
+ * More clouds for a wider view. The pictures have one dark streak eleven times, and four white banks that are all put together from the same
+ * tiles. The original's screen shows two of them at a time, a wider view up to five beside each other. There the first of each kind stays, and
+ * the others are drawn anew from its dots: stretched here and squeezed there, higher or lower, so that each has its own length and outline.
+ */
+enum { STREAK_ROWS = 2, BANK_ROWS = 3, FIRST_CLOUD = 2, CLOUD_COLUMNS = 16, CLOUD_DOTS = CLOUD_COLUMNS * TILE_DOTS };
+enum { OWN_TILES = 128, MORE_TILES = 422, MOST_KNOTS = 7 };           /* the tiles of the game's data; those of the new clouds follow */
+
+/* What one place of a new cloud shows: this column of dots of the first one, so many 16ths as high, and at which line the middle of the first
+   one is. Between two places all three go over from one to the other; the places are evenly spaced. */
+typedef struct CloudKnot { u8 from, height, line; } CloudKnot;
+typedef struct Cloud { u8 column, row, columns, knots; CloudKnot shape[MOST_KNOTS]; } Cloud;
+
+/* The clouds of a layer: where the first one is, the line that is its middle, the tile where nothing is, and the new ones. */
+typedef struct Clouds { DataSet picture; u8 row, rows, middle, back, empty, count; const Cloud *all; } Clouds;
+
+static const Cloud streaks[] = {
+    { 13, 6, 12, 4, { { 0, 13, 9 }, { 40, 17, 8 }, { 90, 14, 7 }, { 127, 13, 8 } } },
+    { 22, 1, 20, 6, { { 0, 9, 9 }, { 18, 10, 9 }, { 44, 15, 8 }, { 66, 10, 7 }, { 90, 13, 6 }, { 127, 10, 6 } } },
+    { 36, 8, 9, 4, { { 0, 10, 6 }, { 50, 12, 7 }, { 95, 10, 8 }, { 127, 10, 9 } } },
+    { 49, 2, 15, 5, { { 0, 11, 5 }, { 40, 18, 7 }, { 64, 16, 8 }, { 96, 9, 9 }, { 127, 8, 10 } } },
+    { 67, 1, 18, 6, { { 0, 9, 8 }, { 28, 8, 8 }, { 60, 11, 8 }, { 84, 17, 8 }, { 110, 14, 7 }, { 127, 10, 7 } } },
+    { 82, 4, 11, 4, { { 0, 16, 10 }, { 30, 19, 9 }, { 80, 12, 8 }, { 127, 10, 6 } } },
+    { 108, 0, 22, 7, { { 0, 8, 8 }, { 20, 12, 9 }, { 36, 16, 8 }, { 62, 9, 7 }, { 84, 12, 7 }, { 108, 16, 8 }, { 127, 10, 9 } } },
+    { 137, 0, 13, 4, { { 0, 9, 7 }, { 60, 9, 7 }, { 100, 17, 8 }, { 127, 12, 8 } } },
+    { 168, 6, 8, 3, { { 0, 12, 7 }, { 55, 13, 8 }, { 127, 11, 8 } } },
+    { 196, 6, 17, 6, { { 0, 10, 9 }, { 34, 16, 9 }, { 58, 17, 8 }, { 72, 12, 8 }, { 98, 10, 7 }, { 127, 9, 6 } } },
+};
+static const Cloud banks[] = {
+    { 63, 11, 11, 6, { { 1, 9, 20 }, { 30, 13, 20 }, { 52, 9, 20 }, { 70, 8, 20 }, { 100, 11, 20 }, { 127, 8, 20 } } },
+    { 89, 11, 19, 7, { { 1, 8, 20 }, { 20, 12, 20 }, { 48, 17, 20 }, { 70, 11, 20 }, { 90, 10, 20 }, { 110, 14, 20 }, { 127, 9, 20 } } },
+    { 128, 11, 14, 6, { { 1, 8, 20 }, { 22, 8, 20 }, { 48, 11, 20 }, { 70, 17, 20 }, { 96, 16, 20 }, { 127, 9, 20 } } },
+};
+static const Clouds layer_clouds[] = {
+    { SET_FLIGHT_HORIZON_NEAR, 3, STREAK_ROWS, 8, 0, 0, COUNT(streaks), streaks },
+    { SET_FLIGHT_HORIZON_FAR, 11, BANK_ROWS, 21, 15, 1, COUNT(banks), banks },
 };
 
-static void turn_clouds(const HorizonLayer *layer, int column, u16 tiles[COLUMN_TILES])
+enum { TILE_NUMBER = 0x3FF };
+
+static u16 word_at(DataSet picture, int column, int row) { return data_u16(data_at(picture, (u16)((column * COLUMN_TILES + row) * sizeof(u16)))); }
+
+/* The dots of the first cloud of a layer, as numbers of colours. */
+static void read_first(const Clouds *clouds, u8 dots[BANK_ROWS * TILE_DOTS][CLOUD_DOTS])
 {
-    enum { OTHER_SIDE = 0x4000 };
+    enum { PLANES = 4 };
 
-    for (int i = 0; i < COUNT(turned); i++) {
-        const Turned *cloud = &turned[i];
-        const int across = column - cloud->column;
+    for (int y = 0; y < clouds->rows * TILE_DOTS; y++) {
+        for (int x = 0; x < CLOUD_DOTS; x++) {
+            int tile = word_at(clouds->picture, FIRST_CLOUD + x / TILE_DOTS, clouds->row + y / TILE_DOTS) & TILE_NUMBER;
+            const u8 *lines = data_at(SET_FLIGHT_HORIZON_TILES, (u16)(tile * PLANES * TILE_DOTS));
 
-        if (cloud->map != layer->map || across < 0 || across >= cloud->columns)
-            continue;
-        const u8 *from = data_at(layer->picture, (u16)((cloud->column + cloud->columns - 1 - across) * COLUMN_TILES * sizeof *tiles));
-        memcpy(&tiles[cloud->row], from + cloud->row * sizeof *tiles, cloud->rows * sizeof *tiles);
-        for (int row = cloud->row; row < cloud->row + cloud->rows; row++)
-            tiles[row] ^= OTHER_SIDE;
+            dots[y][x] = 0;
+            for (int plane = 0; plane < PLANES; plane++)
+                dots[y][x] |= (u8)((lines[plane / 2 * TILE_DOTS * 2 + y % TILE_DOTS * 2 + plane % 2] >> (TILE_DOTS - 1 - x % TILE_DOTS) & 1) << plane);
+        }
+    }
+}
+
+/* Between two values, `part` 256ths of the way; in 256ths. */
+static int between(int one, int other, int part) { return one * (256 - part) + other * part; }
+
+/* The dot at a place of a new cloud. */
+static int cloud_dot(const Clouds *clouds, const Cloud *cloud, u8 dots[BANK_ROWS * TILE_DOTS][CLOUD_DOTS], int x, int y)
+{
+    int at = x * (cloud->knots - 1) * 256 / (cloud->columns * TILE_DOTS), part = at & 0xFF;
+    const CloudKnot *left = &cloud->shape[at >> 8], *right = left + 1;
+    int column = between(left->from, right->from, part) >> 8;
+    int away = y * 256 + 128 - between(left->line, right->line, part);      /* from the middle, in 256ths */
+    int line = clouds->middle + (away * 16 * 256 / between(left->height, right->height, part) >> 8);
+
+    return line < 0 || line >= clouds->rows * TILE_DOTS ? clouds->back : dots[line][column];
+}
+
+/* Draws the new clouds. Their tiles follow each other as they stand in the lists, row by row. */
+void FlightMakeClouds(void)
+{
+    enum { TILE_BYTES = 32 };
+    u8 tiles[MORE_TILES][TILE_BYTES];
+    int count = 0;
+
+    memset(tiles, 0, sizeof tiles);
+    for (const Clouds *clouds = layer_clouds; clouds < layer_clouds + COUNT(layer_clouds); clouds++) {
+        u8 dots[BANK_ROWS * TILE_DOTS][CLOUD_DOTS];
+
+        read_first(clouds, dots);
+        for (const Cloud *cloud = clouds->all; cloud < clouds->all + clouds->count; cloud++) {
+            for (int i = 0; i < clouds->rows * cloud->columns; i++) {
+                u8 *lines = tiles[count++];
+
+                for (int dot = 0; dot < TILE_DOTS * TILE_DOTS; dot++) {
+                    int x = dot % TILE_DOTS, y = dot / TILE_DOTS;
+                    int colour = cloud_dot(clouds, cloud, dots, i % cloud->columns * TILE_DOTS + x, i / cloud->columns * TILE_DOTS + y);
+
+                    for (int plane = 0; plane < 4; plane++)
+                        lines[plane / 2 * TILE_DOTS * 2 + y * 2 + plane % 2] |= (u8)((colour >> plane & 1) << (TILE_DOTS - 1 - x));
+                }
+            }
+        }
+    }
+    video_tiles(TILES_FLIGHT, OWN_TILES, tiles, count);
+}
+
+/* A field of the picture that belongs to a cloud other than the first: it is one of the streaks, which are all that the near layer has, or stands
+   where a bank was. */
+static bool is_old_cloud(const Clouds *clouds, int column, int row)
+{
+    static const struct { u8 column, columns; } old_banks[] = { { 60, 17 }, { 89, 19 }, { 128, 14 } };
+
+    if (clouds->picture == SET_FLIGHT_HORIZON_NEAR)
+        return column < FIRST_CLOUD || column >= FIRST_CLOUD + CLOUD_COLUMNS || row < clouds->row || row >= clouds->row + clouds->rows;
+    for (int i = 0; i < COUNT(old_banks); i++) {
+        if (column >= old_banks[i].column && column < old_banks[i].column + old_banks[i].columns)
+            return row >= clouds->row && row < clouds->row + clouds->rows;
+    }
+    return false;
+}
+
+/* Puts the new clouds into a column of a layer, in place of the old ones. */
+static void put_clouds(const HorizonLayer *layer, int column, u16 tiles[COLUMN_TILES])
+{
+    int first = OWN_TILES;
+
+    for (const Clouds *clouds = layer_clouds; clouds < layer_clouds + COUNT(layer_clouds); clouds++) {
+        const u16 look = word_at(clouds->picture, FIRST_CLOUD + CLOUD_COLUMNS / 2, clouds->row) & ~TILE_NUMBER;
+
+        for (int row = 0; row < COLUMN_TILES && clouds->picture == layer->picture; row++) {
+            if (is_old_cloud(clouds, column, row))
+                tiles[row] = look | clouds->empty;
+        }
+        for (const Cloud *cloud = clouds->all; cloud < clouds->all + clouds->count; cloud++) {
+            const int across = column - cloud->column;
+
+            for (int row = 0; row < clouds->rows && clouds->picture == layer->picture && across >= 0 && across < cloud->columns; row++)
+                tiles[cloud->row + row] = (u16)(look | (first + row * cloud->columns + across));
+            first += clouds->rows * cloud->columns;
+        }
     }
 }
 
@@ -91,7 +206,8 @@ static void fill_view(const HorizonLayer *layer)
         u16 tiles[COLUMN_TILES], highest[VIEW_Y_MOST / TILE_DOTS + 1];
 
         memcpy(tiles, data_at(layer->picture, (u16)(column * sizeof tiles)), sizeof tiles);
-        turn_clouds(layer, column, tiles);
+        if (view.x > 0)
+            put_clouds(layer, column, tiles);
         video_map(layer->map, x, 0, 1, COLUMN_TILES, tiles);
         if (above == 0)
             continue;

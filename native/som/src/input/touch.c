@@ -10,6 +10,7 @@
 #include "pause/canvas.h"
 #include "plus/blocking.h"
 #include "plus/plus.h"
+#include "video/video.h"
 
 enum { FINGERS = 10 };
 
@@ -193,7 +194,7 @@ static bool on_own_hero(const TouchOffers *o, float x, float y)
     if (!touch_offered(o, TOUCH_BLOCK))
         return false;
     place_on_screen(x, y, &at_x, &at_y);
-    return hypotf((float)(at_x - o->hero->screen_x), (float)(at_y - (o->hero->screen_y - o->hero->lift - NEAR))) < NEAR;
+    return hypotf((float)(at_x + picture.aside - o->hero->screen_x), (float)(at_y - (o->hero->screen_y - o->hero->lift - NEAR))) < NEAR;
 }
 
 /* ---- the stick ---- */

@@ -65,6 +65,7 @@ void SpriteBeginFrame(void)
         if (view.x == 0)
             g.sprites[i].x = (u8)g.sprites[i].x;
         g.sprites[i].large = false;
+        g.sprites[i].apart = false;
         if (g.sprites[i].from != SPRITE_EFFECT)
             g.sprites[i].from = SPRITE_COMMON;
     }

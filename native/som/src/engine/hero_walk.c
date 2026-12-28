@@ -2,6 +2,7 @@
 #include "engine/object_walk.h"
 
 #include "engine/map_scroll.h"
+#include "engine/map_view.h"
 #include "engine/object_life.h"
 #include "engine/objects.h"
 #include "engine/views.h"
@@ -32,7 +33,7 @@ static Middle stays_inside(void)
 {
     if (!plus(PLUS_WALK_TO_EDGES_OF_SCREEN))
         return middle;
-    return (Middle){ (s16)(0x09 - view.x), (s16)(0xF7 + view.x), (s16)(0x20 - view.y), (s16)(0xC2 + view.y) };
+    return (Middle){ (s16)(MapViewLeft() + 0x09), (s16)(MapViewRight() - 0x09), (s16)(0x20 - view.y), (s16)(0xC2 + view.y) };
 }
 
 /* How far a place on the map is from the edge of the picture. */
@@ -42,7 +43,7 @@ static int place_on_screen(int at, int camera, int map_size)
     int seen = at < camera ? at - camera + map_size : at - camera;
 
     /* Who may walk to the edges can be a little before the first dot as well. */
-    if (plus(PLUS_WALK_TO_EDGES_OF_SCREEN) && seen >= SCREEN_ACROSS + view.x && seen >= map_size - NEAR - view.x)
+    if (plus(PLUS_WALK_TO_EDGES_OF_SCREEN) && seen >= MapViewRight() && seen >= map_size - NEAR + MapViewLeft())
         seen -= map_size;
     return seen;
 }

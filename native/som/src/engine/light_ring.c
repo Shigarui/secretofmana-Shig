@@ -5,6 +5,7 @@
 
 #include "data/data.h"
 #include "engine/effect_pictures.h"
+#include "engine/map_view.h"
 #include "engine/object_tiles.h"
 #include "system/state.h"
 #include "video/video.h"
@@ -111,8 +112,8 @@ static void widen(s32 *left, s32 *right, int half)
 
     if (half == 0)
         return;
-    *left = from == 0 ? 1 : from < -view.x ? -view.x : from;
-    *right = to == 255 ? 254 : to > 255 + view.x ? 255 + view.x : to;
+    *left = from == 0 ? 1 : from < MapViewLeft() ? MapViewLeft() : from;
+    *right = to == 255 ? 254 : to >= MapViewRight() ? MapViewRight() - 1 : to;
 }
 
 /*
@@ -211,7 +212,7 @@ static bool move_spark(Spark *spark, Sprite *sprite)
 
     int x = ring.middle_x - HALF_SPRITE + across;
     int y = (u8)(ring.middle_y - HALF_SPRITE) + down;
-    if (x < -view.x || x > 255 + view.x || y < -view.y || y > 255 + view.y)
+    if (x < MapViewLeft() || x >= MapViewRight() || y < -view.y || y > 255 + view.y)
         return false;
     sprite->x = (s16)x;
     sprite->y = (s16)y;

@@ -1,11 +1,12 @@
 /* sprite_pieces.c: an object's pieces, and its shadow, into the sprites. */
 #include "engine/held_pictures.h"
+#include "engine/map_view.h"
 #include "engine/object_draw.h"
 
 #include "engine/objects.h"
 #include "plus/feedback.h"
 
-enum { PICTURE_WIDTH = 0x100, PICTURE_HEIGHT = 0xE0 };
+enum { PICTURE_HEIGHT = 0xE0 };
 
 /*
  * @routine C0:E640 SpritePutPieces
@@ -16,6 +17,8 @@ enum { PICTURE_WIDTH = 0x100, PICTURE_HEIGHT = 0xE0 };
  */
 void SpritePutPieces(const Piece *pieces, int count, int x, int y)
 {
+    const int left = MapViewLeft(), right = MapViewRight();
+
     for (int i = 0; i < count && g.sprite_next < SPRITES; i++) {
         Sprite *s = &g.sprites[g.sprite_next];
         s16 across = (s16)(x + pieces[i].x);
@@ -24,12 +27,13 @@ void SpritePutPieces(const Piece *pieces, int count, int x, int y)
         if (down < -16 - view.y || down >= PICTURE_HEIGHT + view.y)
             continue;
         s->y = down;
-        if (across < -16 - view.x || across >= PICTURE_WIDTH + view.x)
+        if (across < left - 16 || across >= right)
             continue;
         s->x = across;
         s->look = piece_look(pieces[i]);
         s->large = false;
         s->from = SPRITE_COMMON;
+        s->apart = false;
         g.sprite_next++;
     }
 }
@@ -133,14 +137,14 @@ void SpritePutHeldParts(Actor *a)
     SpritePutBodyUnlessDone(a);
 }
 
-/* Whether a sprite at this place is in the picture, which reaches `beyond` past the original's; `before` is how far it may lie before the
-   edge. One that lies further before it is moved round the map. */
-static bool can_be_seen(int *at, int before, int size, int beyond, int map_size)
+/* Whether a sprite at this place is in the picture, which goes from `first` to before `end`; `before` is how far it may lie before that. One
+   that lies further before it is moved round the map. */
+static bool can_be_seen(int *at, int before, int first, int end, int map_size)
 {
-    if (*at >= -before - beyond)
-        return *at < size + beyond;
+    if (*at >= first - before)
+        return *at < end;
     *at += map_size;
-    return *at >= 0 && *at < size + beyond;
+    return *at >= 0 && *at < end;
 }
 
 /*
@@ -153,8 +157,8 @@ static void SpritePutOneAtObject(const Actor *a, u16 look, int x)
     int down = a->screen_y - 8;
     int across = a->screen_x + x;
 
-    if (!can_be_seen(&down, 16, PICTURE_HEIGHT, view.y, g.map_wrap_height)
-        || !can_be_seen(&across, 32, PICTURE_WIDTH, view.x, g.map_wrap_width))
+    if (!can_be_seen(&down, 16, -view.y, PICTURE_HEIGHT + view.y, g.map_wrap_height)
+        || !can_be_seen(&across, 32, MapViewLeft(), MapViewRight(), g.map_wrap_width))
         return;
     if (g.sprite_next >= SPRITES)
         return;
