@@ -44,6 +44,9 @@ A tap on Menu or a face during a blow is not lost, as a button of the console's 
 A tap anywhere goes on with the text, and so does the arrow, which is there only while the text waits for that, not while its letters come. An answer
 is tapped. Back is there where the choice can be left.
 
+An event holds the player it is for, and the others walk on, as in the original. Whoever can walk keeps the stick, and Dash goes on as it was. A quick tap on the
+stick's side goes on with the text when the finger is lifted, and a thumb that steers does not. The arrow is there only for the player the text waits for.
+
 ## In a ring menu
 
 | Touch | What it does |
@@ -113,7 +116,8 @@ The controls keep out of the screen's unsafe edges, and over the line with the h
 | `menu_touch.c` | a finger on the menus that fill the screen |
 | `touch_help.c` | the help texts of those |
 
-A finger's button counts only in the place it landed in, so nothing that opens or closes under it takes what was meant for something else.
+A finger's button counts only in the place it landed in, so nothing that opens or closes under it takes what was meant for something else. Dash alone goes on
+from the map into a text and out of it, as long as the hero can run.
 
 Everything the game reads of it is kept for running ahead ([RUNAHEAD.md](RUNAHEAD.md)); the pictures are drawing alone.
 

@@ -2,6 +2,7 @@
 #include "input/touch.h"
 #include "input/told.h"
 
+#include "engine/events.h"
 #include "engine/flight.h"
 #include "engine/map_run.h"
 #include "engine/objects.h"
@@ -63,16 +64,32 @@ static void offer_stick(TouchOffers *o)
 
 /* ---- on a map ---- */
 
-/* A text rests until it is read: only then is the arrow there, not while the letters come or the event goes about its own business. Or it
+static bool rests(const Actor *hero)
+{
+    return hero->deed == DEED_NONE && hero->effect == EFFECT_NONE && !(g.pads_held[player_here()] & BUTTON_B);
+}
+
+static void offer_run(TouchOffers *o, const Actor *hero)
+{
+    offer(o, TOUCH_RUN, rests(hero) && (hero->recharge == 0 || plus_runs_tired(hero)) && hero->stun == 0);
+}
+
+/* An event holds only the player it is for, unless it holds the party: any other walks on under the text (PlayerSteerHeroes).
+   A text rests until it is read: only then is the arrow there, not while the letters come or the event goes about its own business. Or it
    asks something, and the answers in it are tapped. */
 static void offer_for_event(TouchOffers *o)
 {
+    const Actor *walks = g.hold_marks == 0 ? PlayerHero(player_here()) : NULL;
     bool goes_back = false;
 
+    if (walks != NULL) {
+        offer_stick(o);
+        offer_run(o, walks);
+    }
     o->asks = TextAwaitsAnswer(&goes_back);
     if (o->asks && TextChooser() != player_here())
         return;                                 /* another player answers */
-    if (!o->asks && g.event_state == EVENT_WAITS_BUTTON)
+    if (!o->asks && g.event_state == EVENT_WAITS_BUTTON && EventReader() == player_here())
         offer(o, TOUCH_ACT, true);
     if (goes_back)
         offer(o, TOUCH_BACK, true);
@@ -97,11 +114,6 @@ static void offer_others(TouchOffers *o, bool (*ready)(int hero))
         o->ally[which] = &g.actors[hero];
         offer(o, TOUCH_ALLY + which, ready(hero));
     }
-}
-
-static bool rests(const Actor *hero)
-{
-    return hero->deed == DEED_NONE && hero->effect == EFFECT_NONE && !(g.pads_held[player_here()] & BUTTON_B);
 }
 
 /* A tap or a longer touch does something only for one who is free and well. */
@@ -132,7 +144,7 @@ static void offer_on_map(TouchOffers *o)
         offer(o, TOUCH_KEEP_FACING, true);
     if (g.map_has_fights && plus(PLUS_EQUIP_2ND_WEAPON) && plus_second_weapon(hero) != NO_SECOND)
         offer(o, TOUCH_SECOND, plus_can_swap(hero));
-    offer(o, TOUCH_RUN, rests(hero) && (hero->recharge == 0 || plus_runs_tired(hero)) && hero->stun == 0);
+    offer_run(o, hero);
     if (g.event_flags[0] == 0)                  /* the story has not begun: nobody has a ring yet */
         return;
     offer(o, TOUCH_RING, rests(hero));

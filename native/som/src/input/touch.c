@@ -30,6 +30,7 @@ typedef struct Finger {
     TouchPiece slid_to;                 /* what it holds besides the weapon */
     TouchScene scene;                   /* in which it landed: in another one its control holds nothing */
     bool asked;                         /* a text waited for a choice then */
+    bool may_tap;                       /* on the stick under a text, and has not steered: lifted soon, it goes on with that */
     u16 other;                          /* what TOUCH_SWITCH stood for then: it asks for the way back at once */
     u16 held;                           /* the buttons that comes to */
     Stick turns;                        /* on what blocks: the way it is dragged from where it landed turns the hero */
@@ -303,6 +304,7 @@ static void land(const TouchOffers *o, const TouchLayout *l, Finger *f, float x,
         land_on_piece(o, &l->piece[f->piece], f, x, y);
     } else if (may_steer(o, x)) {
         f->role = ROLE_STICK;
+        f->may_tap = o->scene == SCENE_EVENT;
         put_stick(l, x, y);
     } else if (o->scene == SCENE_TITLE || (o->scene == SCENE_EVENT && !o->asks)) {
         f->role = ROLE_GOES_ON;
@@ -330,7 +332,11 @@ static void hold_portrait(const TouchOffers *o, Finger *f)
 
 static void lift(const TouchOffers *o, Finger *f)
 {
+    enum { TAP = 15 };                          /* updates */
+
     f->down = false;
+    if (f->may_tap && f->updates < TAP && o->scene == SCENE_EVENT && touch_offered(o, TOUCH_ACT))
+        held |= button_to_go_on(o);
     if (f->role == ROLE_PICTURE) {
         on_picture.held = false;
         lifted = o->scene == f->scene;
@@ -348,10 +354,10 @@ static void move_on_picture(const TouchLayout *l, float x, float y)
         on_picture.moved = true;
 }
 
-/* A finger that made a text go on is the stick once the map has its controls again. */
+/* A finger that made a text go on is the stick once the hero can walk. */
 static void begin_to_steer(const TouchOffers *o, const TouchLayout *l, Finger *f, float x, float y)
 {
-    if (f->role != ROLE_GOES_ON || o->scene != SCENE_MAP || !may_steer(o, x))
+    if (f->role != ROLE_GOES_ON || (o->scene != SCENE_MAP && o->scene != SCENE_EVENT) || !may_steer(o, x))
         return;
     f->role = ROLE_STICK;
     put_stick(l, x, y);
@@ -375,6 +381,14 @@ static u16 directions_while_blocking(const TouchOffers *o, const TouchLayout *l,
     return finger_as(ROLE_STICK) == NULL && touch_ready(o, TOUCH_BLOCK) ? stick_directions(&f->turns, f->held & DIRECTIONS) : 0;
 }
 
+/* What is under the finger is not what it landed on any more. Running goes on under a text, and after it, wherever the hero can run. */
+static bool out_of_place(const TouchOffers *o, const Finger *f)
+{
+    if (f->piece == TOUCH_RUN)
+        return !touch_offered(o, TOUCH_RUN);
+    return f->scene != o->scene || (o->asks && !f->asked) || (f->piece == TOUCH_SWITCH && f->other != o->other);
+}
+
 /* What the finger holds where it is now. */
 static void hold(const TouchOffers *o, const TouchLayout *l, Finger *f, float x, float y)
 {
@@ -385,12 +399,13 @@ static void hold(const TouchOffers *o, const TouchLayout *l, Finger *f, float x,
     if (f->role == ROLE_STICK) {
         lean(&stick, x, y, l->point);
         f->held = touch_offered(o, TOUCH_STICK) ? stick_directions(&stick, f->held) : 0;
+        f->may_tap = f->may_tap && f->held == 0;
         return;
     }
     if (f->role == ROLE_PICTURE)
         move_on_picture(l, x, y);
     f->held = f->role == ROLE_GOES_ON ? button_to_go_on(o) : button_of(o, f->piece) | turned;
-    if (f->scene != o->scene || (o->asks && !f->asked) || (f->piece == TOUCH_SWITCH && f->other != o->other))
+    if (out_of_place(o, f))
         f->held = 0;
     f->slid_to = slid_to(o, l, f, x, y);
     f->held |= button_of(o, f->slid_to);
