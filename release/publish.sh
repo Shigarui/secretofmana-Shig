@@ -59,7 +59,12 @@ NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
 A native build of **Secret of Mana** (Super NES, 1993), written in C from the decompilation and compiled for your device, with nothing emulated. The game fills a window or a screen of 8:7 or wider, is played with keys, controllers or by touch, by up to three, and has a pause menu with a quick save.
 
-**New: the download is the finished game.** There is no Builder any more. The first time you start the game it asks for the ROM of your own cartridge, checks it by MD5 and makes its data from it, which takes a moment. **It asks once:** after that you can archive or remove the ROM, and new versions do not ask for it again. The game's data is copyrighted, so it is not included.
+**New in 2.1: a better filter.**
+- The picture as on a television with a tube, in the pause menu, is sharper and closer to the real thing: small writing is clearer, the gaps between the lines stay in white, bright dots glow, and dithered shadows let the light through as they did on a television. It also takes less of the graphics chip.
+- On Windows, turning the filter on could stop the game. That is put right.
+- With Vulkan (Linux, Android) the filter draws its steps in a stricter order, for drivers that need it.
+
+**The download is the finished game.** There is no Builder any more. The first time you start the game it asks for the ROM of your own cartridge, checks it by MD5 and makes its data from it, which takes a moment. **It asks once:** after that you can archive or remove the ROM, and new versions do not ask for it again. The game's data is copyrighted, so it is not included.
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`$NAME-macOS.zip\`. Unzip it, move Secret of Mana to Applications and open it. It is signed and notarized.
@@ -89,7 +94,7 @@ Each is a file of 2 MB, .sfc or .smc; one with a copier's header (512 bytes more
 - **Android:** a game from the Builder was signed with a key of your own, so this one cannot be installed over it. Uninstall the old one first. **That deletes its saves.** From this version on, updates install over it and keep them.
 - **iPhone and iPad:** signed with the same Apple ID and bundle identifier it installs over the old one and keeps the saves.
 
-### Also new since 1.5
+### Also new since the last Builder (1.5)
 - **New Game + by touch**: the shield is beside the stick, so that one thumb blocks while the other strikes, blocking does not tire a hero, and the bosses are softer. The phone knocks when you turn a blow away.
 - **A filter**, in the pause menu: the picture as on a television with a tube, with its lines and its glow.
 - **The wide view stays on the map**: near an edge it ends where the map does. In flight, no cloud or mountain comes twice.
