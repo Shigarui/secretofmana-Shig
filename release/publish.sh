@@ -59,6 +59,8 @@ NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
 A native build of **Secret of Mana** (Super NES, 1993), written in C from the decompilation and compiled for your device, with nothing emulated. The game fills a window or a screen of 8:7 or wider, is played with keys, controllers or by touch, by up to three, and has a pause menu with a quick save.
 
+**New in 2.4: a faster filter.** The filter takes much less of the graphics chip, on phones above all, and having the touch controls on the screen no longer slows it. The maps are also drawn in another way on the Pixel 10 and 11, whose graphics driver could lose tiles, show coloured squares or hang. If you still see that on one of them, please open an issue.
+
 **New in 2.3: smoother shading in the filter.** With the filter on, dithered shading now blends all the way: at the edges of a shaded patch, and where one is narrow, the checkerboard used to stay. Writing and thin slanted lines stay as sharp as they were.
 
 **New in 2.2: Linux with an NVIDIA card.** Turning the filter on stopped the game there. That is put right. If the filter was on and the game no longer starts, this version starts again, with your saves and settings as they were.
