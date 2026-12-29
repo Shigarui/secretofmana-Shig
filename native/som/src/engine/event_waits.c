@@ -40,12 +40,11 @@ void EventTextOver(void)
     text_runs = false;
 }
 
-enum { DOES_NOT_COUNT = 0x80 };         /* in g.player_hero_bits */
-
 /* The one who leads the hero of the event, or who gets him back later. If the hero is lost to him, it is a player who is held for the
-   event. -1: there is none. */
-static int player_of_event(void)
+   event, and if there is none the first who plays, who is held from now on. */
+int EventPlayer(void)
 {
+    enum { DOES_NOT_COUNT = 0x80 };
     const int leads = g.led_hero->player != 0 ? g.led_hero->player : g.led_hero->player_waits;
 
     if (leads != 0 && g.player_hero_bits[leads - 1] != 0)
@@ -54,36 +53,13 @@ static int player_of_event(void)
         if (g.player_hero_bits[player] & DOES_NOT_COUNT)
             return player;
     }
-    return -1;
-}
-
-static int first_who_plays(void)
-{
     for (int player = 0; player < COUNT(g.player_hero_bits); player++) {
-        if (g.player_hero_bits[player] != 0)
+        if (g.player_hero_bits[player] != 0) {
+            g.player_hero_bits[player] |= DOES_NOT_COUNT;
             return player;
+        }
     }
     return 0;
-}
-
-int EventReader(void)
-{
-    const int player = player_of_event();
-
-    return player >= 0 ? player : first_who_plays();
-}
-
-/* If there is none, it is the first who plays, who is held from now on. */
-int EventPlayer(void)
-{
-    int player = player_of_event();
-
-    if (player >= 0)
-        return player;
-    player = first_who_plays();
-    if (g.player_hero_bits[player] != 0)
-        g.player_hero_bits[player] |= DOES_NOT_COUNT;
-    return player;
 }
 
 static u16 *awaited_presses(void)

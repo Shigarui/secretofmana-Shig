@@ -2,10 +2,9 @@
  * touch.h: the first player's controls on a touch screen, over the game's picture.
  *
  * What is there goes by what the game does now (touch_offers.c). On a map: a stick, the weapon, running, the ring menu, the other heroes,
- * and a bubble over whoever can be talked to. A text goes on at a touch anywhere; whoever can walk on meanwhile keeps the stick and the
- * running, and a tap on the stick's side goes on as well. In the ring menus and the menus that fill the screen the finger is on the picture
- * itself: it turns the ring, taps what it wants. A flight has a stick, and controls that rise and sink. The console's own buttons are
- * nowhere.
+ * and a bubble over whoever can be talked to. A text goes on at a touch anywhere. In the ring menus and the menus that fill the screen the
+ * finger is on the picture itself: it turns the ring, taps what it wants. A flight has a stick, and controls that rise and sink. The
+ * console's own buttons are nowhere.
  *
  * A finger keeps what it landed on until it is lifted. From the weapon it may slide to the control that keeps the hero's facing, with the
  * weapon still held. In a "New Game +" blocking is beside the stick, for the same thumb, which turns the hero from there. The stick is

@@ -23,7 +23,6 @@ typedef enum EventTurn {
 } EventTurn;
 EventTurn EventRun(void);
 int EventPlayer(void);                  /* the player, from 0, whose buttons the running event waits for */
-int EventReader(void);                  /* the same for looking only: nobody is held for it */
 bool EventBeforeFlight(void);           /* the party is to fly off and has to wait for an event */
 bool EventButtonCame(void);             /* the running event waits for a button, and it has been pressed */
 
