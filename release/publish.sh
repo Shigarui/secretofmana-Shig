@@ -59,10 +59,9 @@ NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
 A native build of **Secret of Mana** (Super NES, 1993), written in C from the decompilation and compiled for your device, with nothing emulated. The game fills a window or a screen of 8:7 or wider, is played with keys, controllers or by touch, by up to three, and has a pause menu with a quick save.
 
-**New in 2.1: a better filter.**
-- The picture as on a television with a tube, in the pause menu, is sharper and closer to the real thing: small writing is clearer, the gaps between the lines stay in white, bright dots glow, and dithered shadows let the light through as they did on a television. It also takes less of the graphics chip.
-- On Windows, turning the filter on could stop the game. That is put right.
-- With Vulkan (Linux, Android) the filter draws its steps in a stricter order, for drivers that need it.
+**New in 2.2: Linux with an NVIDIA card.** Turning the filter on stopped the game there. That is put right. If the filter was on and the game no longer starts, this version starts again, with your saves and settings as they were.
+
+**New in 2.1: a better filter.** The picture as on a television with a tube, in the pause menu, is sharper and closer to the real thing: small writing is clearer, the gaps between the lines stay in white, bright dots glow, and dithered shadows let the light through as they did on a television. It also takes less of the graphics chip. On Windows, turning it on could stop the game with Direct3D 11; that is put right too.
 
 **The download is the finished game.** There is no Builder any more. The first time you start the game it asks for the ROM of your own cartridge, checks it by MD5 and makes its data from it, which takes a moment. **It asks once:** after that you can archive or remove the ROM, and new versions do not ask for it again. The game's data is copyrighted, so it is not included.
 
