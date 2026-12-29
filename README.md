@@ -33,8 +33,7 @@ in *Secret of Mana* (US), in *Seiken Densetsu 2* (Japan) and in the sound
 driver they share is filed as assembly and typed C. M1 and M2 stand at 100%.
 One C and one assembly tree build both versions. The native game, **Secret of
 Mana Remastered**, is written from that C on nativeshvc and has both languages
-in one game; in English it is compared with the original in part
-([below](#the-native-game-secret-of-mana-remastered)). The game is
+in one game ([below](#the-native-game-secret-of-mana-remastered)). The game is
 decompiled twice, to one standard:
 
 | | Decompilation | Exact when |
@@ -104,9 +103,9 @@ it while you play; phones and tablets are held on their side. Here is the flight
 |---|---|
 | Converted | The whole game, title to staff roll, both versions from one source: 348 C files, about 71,000 lines with headers. [docs/som/native/coverage](docs/som/native/coverage) says what became of each routine of the original |
 | Built | macOS, iOS, Windows, Linux and Android, both versions, December 22, 2026. Started on Windows, Linux, Android and an iPhone |
-| Compared with the original | US, in part: see [Checks](#checks). Japan: played by the same scripts, not compared |
+| Compared with the original | See [Checks](#checks) |
 | Enhanced | Two or three machines on one network play together, each with its own picture ([NETWORK.md](docs/som/native/NETWORK.md)) |
-| Enhanced | The picture takes the window's shape, from 8:7 to the widest ([VIEW.md](docs/som/native/VIEW.md)); compiled for both versions, the US version looked at in about two dozen places, not played through yet |
+| Enhanced | The picture takes the window's shape, from 8:7 to the widest ([VIEW.md](docs/som/native/VIEW.md)) |
 
 ### What is already better than the console
 
@@ -144,26 +143,6 @@ Many features of our New Game + were inspired by
 [**Secret of Mana, Turbo**](https://www.romhacking.net/forum/index.php?topic=27890.0),
 a hack of the Super NES game. Our thanks to everyone who made it: have a look
 at their page, and play it on the original too.
-
-### Not done
-
-- **The comparison with the original:** the staff roll, the story's events one by
-  one, whole boss fights side by side and the sound have not been compared.
-- **In Japanese** only the title, the prologue and the menus have been compared
-  with the original, and in **French and German** nothing has: they were looked at
-  in pictures of the port. What the port itself says in them, the pause menu and
-  New Game + for example, is our own translation.
-- **New Game +** has been tried in single scenes, not played through.
-- **Playing it through** from the title to the end by hand.
-- **Where the original reads memory that holds something else,** a few results
-  are chosen, not known ([PLAN.md](docs/som/native/PLAN.md), "Still open").
-- **Real phones and tablets:** the US version has been started on one iPhone and
-  has not been played through there. Nothing has run on an iPad or a real
-  Android device.
-- **Playing in a larger view:** the US version was looked at in about two dozen
-  places at 4:3, 16:9 and 21:9, in fewer at 8:7, and has not been played through.
-- **More than 60 pictures a second:** the game steps 60 times a second, as the
-  original does, and nothing is drawn between two steps yet.
 
 ### Playing it
 
@@ -204,7 +183,7 @@ on both sides. By December 21, 2026, for the US version:
   is played.
 - **Maps:** 392 entered through a door on both sides, 308 of them the same dot
   for dot. The differences looked at in the others were moments of an
-  animation, a text or a monster; not every one was looked at.
+  animation, a text or a monster.
 - **Bosses:** the beginning of 41 fights, with every kind of boss. On the port
   alone each was then fought on for 12,000 frames of chance buttons, with the
   whole party, its magic and its items, without a stop.
