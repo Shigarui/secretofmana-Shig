@@ -52,5 +52,5 @@ in `play.h`. They are no part of the game. `native/checks/music.c` is a program 
 is at its top.
 
 The game needs nativeshvc 6.28 or later, for running ahead ([RUNAHEAD.md](RUNAHEAD.md)), 6.28.1 for short taps ([TOUCH.md](TOUCH.md)), 6.29 for names typed on a phone's keyboard, 6.31 for the network ([NETWORK.md](NETWORK.md)), 6.32 for the voices of the effects ([DEPARTURES.md](DEPARTURES.md)), 6.33 for standing still in the background on Android ([PAUSE.md](PAUSE.md)), 6.35 for the knock of a phone ([TOUCH.md](TOUCH.md)) and 6.37 for the filter, 6.37.2 for the letters of the menus seen through it ([PAUSE.md](PAUSE.md)); for the network the build also
-needs Python and `dwarfdump` or `llvm-dwarfdump`. The latest it was built and checked with is 6.37.2. It has no code of its own for any platform but the
+needs Python and `dwarfdump` or `llvm-dwarfdump`. The latest it was built with is 6.40.2. It has no code of its own for any platform but the
 names linkers give a section's ends (`src/system/kept.c`); hosts and renderers are the engine's.
