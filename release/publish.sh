@@ -59,6 +59,8 @@ NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
 A native build of **Secret of Mana** (Super NES, 1993), written in C from the decompilation and compiled for your device, with nothing emulated. The game fills a window or a screen of 8:7 or wider, is played with keys, controllers or by touch, by up to three, and has a pause menu with a quick save.
 
+**New in 2.5: an even 60 on phones, and a better filter on fast displays.** Phones and tablets show 60 pictures a second, whatever the screen can do, so motion stays smooth. The game takes a lot less of the graphics chip, with the filter on or off. On a computer with a display of 120 Hz or more, the filter draws the picture from the top down as a television's beam does, which keeps motion sharper, and it no longer flashes when a picture comes late. The game checks as it starts whether your computer can do it. To choose for yourself, change \`beam=auto\` to \`on\` or \`off\` in \`settings.txt\`, in the folder with your saves.
+
 **New in 2.4: a faster filter.** The filter takes much less of the graphics chip, on phones above all, and having the touch controls on the screen no longer slows it. The maps are also drawn in another way on the Pixel 10 and 11, whose graphics driver could lose tiles, show coloured squares or hang. If you still see that on one of them, please open an issue.
 
 **New in 2.3: smoother shading in the filter.** With the filter on, dithered shading now blends all the way: at the edges of a shaded patch, and where one is narrow, the checkerboard used to stay. Writing and thin slanted lines stay as sharp as they were.
