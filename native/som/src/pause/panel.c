@@ -82,7 +82,9 @@ static const char *item_now(int item, const PanelLook *look)
     case ITEM_FULL_SCREEN:
         return on_or_off(look->full_screen);
     case ITEM_FILTER:
-        return look->cathode_ray ? SAYS("CATHODE RAY", "ブラウンかん", "Cathodique", "Bildröhre") : on_or_off(false);
+        if (look->filter == FILTER_BEAM_SCAN)
+            return SAYS("CATHODE (BEAM SCAN)", "カソード(ビーム)", "Cathode (balayage)", "Cathode (Strahl)");
+        return look->filter == FILTER_CATHODE ? SAYS("CATHODE", "カソード", "Cathode", "Cathode") : on_or_off(false);
     case ITEM_HOST:
         if (look->asked_again == item)
             return look->guests ? SAYS("KICK ALL?", "本当に?", "Exclure ?", "Alle weg?") : SAYS("SURE?", "本当に?", "Sûr ?", "Sicher?");
@@ -97,8 +99,9 @@ static const char *item_now(int item, const PanelLook *look)
 /* ---- the layout, in dots of the original's screen ---- */
 
 enum { LINE = 16, ONE_LINE = LINE + 2 * WINDOW_CELL };          /* a line of letters, and a window with one */
-enum { ROW = 20, LIST_NAME = 16, APART = 8, INWARDS = 8 };      /* a line that a finger finds, a list's name, the room between two lists */
+enum { ROW = 20, LIST_NAME = 16, APART = 8, NAME_IN = 2 };      /* a line that a finger finds, a list's name, the room between two lists */
 enum { LEFT = 8, WIDE = SCREEN_ACROSS - 2 * LEFT, COLUMN_WIDE = (WIDE - 2 * WINDOW_CELL) / COLUMNS, TOP = 8 };
+enum { FIRST_WIDE = COLUMN_WIDE - 8, SECOND_WIDE = COLUMN_WIDE + 8 };       /* of the lists: the longest filter fits beside its name */
 enum { BUTTON_WIDE = 72, PROMPT_HIGH = PROMPT_LINES * LINE + 2 * WINDOW_CELL };
 
 static bool is_there(int item, u32 items_there) { return items_there >> item & 1; }
@@ -135,7 +138,7 @@ static Area page_window(u32 items_there)
     }
 
     const int one = down_to_list(0, NULL, items_there), other = down_to_list(1, NULL, items_there);
-    const int wide = other > 0 ? WIDE : COLUMN_WIDE + 2 * WINDOW_CELL;
+    const int wide = other > 0 ? WIDE : FIRST_WIDE + 2 * WINDOW_CELL;
     const int high = (2 * WINDOW_CELL + PAGE_HEAD + (one > other ? one : other) + 2 * WINDOW_CELL - 1) / (2 * WINDOW_CELL) * (2 * WINDOW_CELL);
 
     return (Area){ (SCREEN_ACROSS - wide) / 2, (SCREEN_DOWN - high) / 2, wide, high };
@@ -145,8 +148,8 @@ static Area list_name_box(const struct List *l, u32 items_there)
 {
     const Area page = page_window(items_there);
 
-    return (Area){ page.x + WINDOW_CELL + l->column * COLUMN_WIDE, page.y + WINDOW_CELL + PAGE_HEAD + down_to_list(l->column, l, items_there),
-                   COLUMN_WIDE, LIST_NAME };
+    return (Area){ page.x + WINDOW_CELL + l->column * FIRST_WIDE, page.y + WINDOW_CELL + PAGE_HEAD + down_to_list(l->column, l, items_there),
+                   l->column == 0 ? FIRST_WIDE : SECOND_WIDE, LIST_NAME };
 }
 
 static Area list_item_box(int item, u32 items_there)
@@ -154,7 +157,7 @@ static Area list_item_box(int item, u32 items_there)
     for (const struct List *l = lists; l < lists + LISTS; l++) {
         Area box = list_name_box(l, items_there);
 
-        box = (Area){ box.x + INWARDS, box.y + LIST_NAME, box.w - INWARDS, ROW };
+        box = (Area){ box.x, box.y + LIST_NAME, box.w, ROW };
         for (int i = 0; i < LIST_ITEMS && l->items[i] != 0; i++) {
             if (l->items[i] == item)
                 return box;
@@ -276,7 +279,7 @@ static void draw_lists(Canvas *c, const PanelLook *look)
 
         if (list_rows(l, look->items_there) == 0)
             continue;
-        canvas_text(c, l->name[language], name.x + WINDOW_CELL, name.y, name.x + name.w, INK_BLUE);
+        canvas_text(c, l->name[language], name.x + NAME_IN, name.y, name.x + name.w, INK_BLUE);
         for (int i = 0; i < LIST_ITEMS && l->items[i] != 0; i++) {
             const int item = l->items[i];
 
@@ -325,6 +328,18 @@ static void draw_controls(Canvas *c, const PanelLook *look)
     }
 }
 
+/* Over the rest, in the middle: the beam scan was chosen and cannot be had here. */
+static void draw_too_slow(Canvas *c)
+{
+    enum { ASIDE = 2 * WINDOW_CELL };
+    const char *says = SAYS("120HZ+ DISPLAY REQUIRED", "120HZ+のディスプレイがひつようです", "Ecran 120 Hz+ requis", "120-Hz+-Display nötig");
+    const int wide = (text_width(says) + 2 * ASIDE + 2 * WINDOW_CELL - 1) / (2 * WINDOW_CELL) * (2 * WINDOW_CELL);
+    const Area window = { (SCREEN_ACROSS - wide) / 2, (SCREEN_DOWN - ONE_LINE) / 2, wide, ONE_LINE };
+
+    canvas_window(c, window, false, true);
+    canvas_text_centred(c, says, line_in(window), INK_WHITE);
+}
+
 /* While the menu opens, its window grows from the middle up and down, as a talk's does. */
 void panel_draw(Canvas *c, const PanelLook *look)
 {
@@ -343,4 +358,6 @@ void panel_draw(Canvas *c, const PanelLook *look)
         draw_controls(c, look);
     else
         draw_lists(c, look);
+    if (look->too_slow)
+        draw_too_slow(c);
 }

@@ -33,6 +33,7 @@
 
 enum { KEY_BACKSPACE = 0x08, KEY_RETURN = 0x0D, KEY_ESCAPE = 0x1B, KEY_LEFT = 0x25, KEY_UP, KEY_RIGHT, KEY_DOWN };
 enum { NOTHING = -1 };
+enum { TOO_SLOW_FOR = 150 };            /* updates */
 
 /* A phone's system ends its programs itself. */
 #if defined(__ANDROID__) || (defined(__APPLE__) && defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__))
@@ -49,6 +50,7 @@ static struct {
     int awaiting;               /* the control that waits for its key or button, or NOTHING */
     int asked_again;            /* what wants to be chosen a second time, or NOTHING: a way out, or the end of hosting */
     int opening;                /* updates since it opened, up to PANEL_OPEN */
+    int too_slow;               /* updates that it still says the display is too slow for the beam scan */
     Card card;                  /* shown in the menu's place */
     CardAnswer answer;          /* the one the card's corners are on */
     bool on_games;              /* the page of the games that can be joined is shown in the menu's place */
@@ -238,6 +240,7 @@ static void open_menu(int player, bool on_title)
     menu.chosen = ITEM_RESUME;
     menu.awaiting = menu.asked_again = NOTHING;
     menu.opening = 0;
+    menu.too_slow = 0;
     menu.card = CARD_NONE;
     menu.on_games = false;
     menu.on_controls = false;
@@ -422,7 +425,7 @@ static PauseSays choose(int item)
         full_screen_set(!full_screen_on());
         break;
     case ITEM_FILTER:
-        cathode_ray_set(!cathode_ray_on());
+        menu.too_slow = filter_next() ? 0 : TOO_SLOW_FOR;
         break;
     case ITEM_HOST:
         if (session_state() == SESSION_HOSTS && !chosen_twice(item))
@@ -507,6 +510,10 @@ static PauseSays go_about(const nshvc_input *in, const Presses *now)
     look_who_plays();
     if (menu.card != CARD_NONE)
         return go_about_card(now);
+    if (menu.too_slow > 0) {
+        menu.too_slow = now->click || now->choose || now->back || leaves ? 0 : menu.too_slow - 1;
+        return PAUSE_GAME_HELD;
+    }
     if (menu.on_games)
         return go_about_games(now);
     if (now->click) {
@@ -621,7 +628,8 @@ static void look_at_panel(PanelLook *look)
     look->awaiting = menu.awaiting;
     look->asked_again = menu.asked_again;
     look->full_screen = full_screen_on();
-    look->cathode_ray = cathode_ray_on();
+    look->too_slow = menu.too_slow > 0;
+    look->filter = look->too_slow ? FILTER_BEAM_SCAN : filter_now();
     look->hosting = session_state() == SESSION_HOSTS;
     look->guests = session_guests() > 0;
     look->language = language;

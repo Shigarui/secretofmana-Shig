@@ -12,7 +12,7 @@ enum { FORM = 1, HEAD = 2, OLD_SIZE = HEAD + BUTTONS + PLAYERS * BUTTONS * 2, LA
 static const char FILE_NAME[] = "options";
 
 static bool full_screen = true;
-static bool cathode_ray;
+static Filter filter;
 
 void settings_save(void)
 {
@@ -29,7 +29,7 @@ void settings_save(void)
         }
     }
     file[LANGUAGE_AT] = (u8)language_wanted();
-    file[FILTER_AT] = cathode_ray;
+    file[FILTER_AT] = (u8)filter;
     nshvc_save_write(FILE_NAME, file, sizeof file);
 }
 
@@ -51,11 +51,15 @@ static Language load(void)
     }
     if (bindings_take(&b))
         full_screen = file[1] != 0;
-    cathode_ray = size > FILTER_AT && file[FILTER_AT] == 1;
+    filter = size > FILTER_AT && file[FILTER_AT] < FILTERS ? file[FILTER_AT] : FILTER_OFF;
     return size > LANGUAGE_AT && file[LANGUAGE_AT] < LANGUAGES ? file[LANGUAGE_AT] : ENGLISH;
 }
 
-static void show_filter(void) { nshvc_display_filter(cathode_ray ? NSHVC_FILTER_CRT : NSHVC_FILTER_NONE); }
+static void show_filter(void)
+{
+    nshvc_picture_shader_set(filter == FILTER_OFF ? NSHVC_SHADER_NONE : NSHVC_SHADER_CATHODE);
+    nshvc_cathode_beam_scan(filter == FILTER_BEAM_SCAN);
+}
 
 void settings_open(void)
 {
@@ -85,11 +89,17 @@ void full_screen_update(void)
     }
 }
 
-bool cathode_ray_on(void) { return cathode_ray; }
+Filter filter_now(void) { return filter == FILTER_BEAM_SCAN && !nshvc_cathode_beam_offered() ? FILTER_CATHODE : filter; }
 
-void cathode_ray_set(bool on)
+bool filter_next(void)
 {
-    cathode_ray = on;
+    static bool refused;                        /* Cathode stands since the beam scan was asked for: off comes after it */
+    const Filter now = filter_now();
+    const bool wants_beam = now == FILTER_CATHODE && !refused;
+
+    refused = wants_beam && !nshvc_cathode_beam_offered();
+    filter = now == FILTER_OFF || refused ? FILTER_CATHODE : wants_beam ? FILTER_BEAM_SCAN : FILTER_OFF;
     show_filter();
     settings_save();
+    return !refused;
 }

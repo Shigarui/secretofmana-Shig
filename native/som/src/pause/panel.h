@@ -10,6 +10,7 @@
 #include "input/bindings.h"
 #include "pause/canvas.h"
 #include "system/language.h"
+#include "system/settings.h"
 
 enum { CONTROLS_A_COLUMN = BUTTONS / 2 };
 
@@ -34,7 +35,8 @@ typedef struct PanelLook {
     int awaiting;                       /* the control that waits for its key or button, or -1 */
     int asked_again;                    /* what wants to be chosen a second time, or -1: a way out, or the end of hosting */
     bool full_screen;
-    bool cathode_ray;
+    Filter filter;
+    bool too_slow;                      /* the display, for the beam scan: a window says so */
     bool hosting;
     bool guests;                        /* somebody is there who would be put out */
     Language language;

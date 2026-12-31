@@ -45,9 +45,14 @@ German has Ä, Ö and Ü, which are A, O and U elsewhere. Turned back they are w
 
 ## The filter
 
-Off, as it is at first, or **Cathode ray**: the picture as on a television with a tube, with its lines, its slots and its glow. It is nativeshvc's own
-(`nshvc_display_filter`, its `docs/api.md` section 3.1) and has nothing to set. All that is on the screen is seen through it, the menu and the controls for
-touch too. It changes at once. In a network game each machine has its own.
+Off, as it is at first, **Cathode** or **Cathode (Beam Scan)**. Cathode is the picture as on a television with a tube, with its lines, its slots
+and its glow. It is nativeshvc's own (`nshvc_picture_shader_set`, its `docs/api.md` section 3.1). All that is on the screen is seen through it, the
+menu and the controls for touch too. It changes at once. In a network game each machine has its own.
+
+Beam Scan is the same filter with one setting on (`nshvc_cathode_beam_scan`, 6.44): it draws the picture from the top down as a tube's beam does. What
+moves is sharper with it, but some displays flicker. It needs a display at 120 Hz or more, and phones run at 60. Where it can't run, choosing it
+brings up "120HZ+ DISPLAY REQUIRED" in one of the game's windows, and after two and a half seconds, or a press, the filter is Cathode again. The next
+press goes on to Off. Once chosen, it reads Cathode on a slower display and is back when the window is.
 
 ## The quick save
 
